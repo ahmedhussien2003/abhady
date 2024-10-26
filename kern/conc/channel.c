@@ -26,13 +26,26 @@ void init_channel(struct Channel *chan, char *name)
 // Atomically release lock and sleep on chan.
 // Reacquires lock when awakened.
 // Ref: xv6-x86 OS code
-void sleep(struct Channel *chan, struct spinlock* lk)
+void sleep(struct Channel *chan, struct spinlock *lk)
 {
-	//TODO: [PROJECT'24.MS1 - #10] [4] LOCKS - sleep
-	//COMMENT THE FOLLOWING LINE BEFORE START CODING
-	panic("sleep is not implemented yet");
-	//Your Code is Here...
+	acquire_spinlock(&ProcessQueues.qlock);
+	//**38 close process queue to organize the exiting processes it is a must
+	release_spinlock(lk);
+	//**38 open lock to get the current process and take another
+	struct Env* get_cpu_proc();
+	//**38 get current process on cpu
+	enqueue(&(chan->queue),get_cpu_proc());
+	//**38 add the current process in waiting queue on channel
+	get_cpu_proc()->env_status=ENV_BLOCKED;
+	//**38 state current process to be blocked
 
+	sched();
+	//**38 sched the next process in ready queue to be excuted
+
+	acquire_spinlock(lk);
+	//**38 close lock after entering the next process to the cpu
+	release_spinlock(&ProcessQueues.qlock);
+	//**38 open the process queue lock after completing
 }
 
 //==================================================
@@ -43,11 +56,21 @@ void sleep(struct Channel *chan, struct spinlock* lk)
 // Ref: xv6-x86 OS code
 // chan MUST be of type "struct Env_Queue" to hold the blocked processes
 void wakeup_one(struct Channel *chan)
+
 {
-	//TODO: [PROJECT'24.MS1 - #11] [4] LOCKS - wakeup_one
-	//COMMENT THE FOLLOWING LINE BEFORE START CODING
-	panic("wakeup_one is not implemented yet");
-	//Your Code is Here...
+ 	acquire_spinlock(&ProcessQueues.qlock);
+ 	//**38 close process queue to organize the exiting processes it is a must
+	struct Env_Queue *var=&(chan->queue);
+	//**38 access the waiting queue on channel
+	struct Env *firstprocess =dequeue(var);
+//**38 return the first process in waiting queue on channel and store it in firstprocess
+	if(firstprocess!=NULL){
+		sched_insert_ready0(firstprocess);
+		//**38 this func add the process in the ready queue
+		release_spinlock(&ProcessQueues.qlock);
+		//**38 we must open process queue after the operation ended
+	}
+
 }
 
 //====================================================
@@ -60,10 +83,15 @@ void wakeup_one(struct Channel *chan)
 
 void wakeup_all(struct Channel *chan)
 {
-	//TODO: [PROJECT'24.MS1 - #12] [4] LOCKS - wakeup_all
-	//COMMENT THE FOLLOWING LINE BEFORE START CODING
-	panic("wakeup_all is not implemented yet");
-	//Your Code is Here...
+	//**38 access the waiting queue on channel
+	struct Env_Queue *waiting_queue=&(chan->queue);
+    //**38 loop on queue size and wakeup all processes
+	while(queue_size(waiting_queue)!=0){
+		wakeup_one(chan);
+	}
+	//	for (int i = 1; i < queue_size(waiting_queue); i++){
+	//		wakeup_one(chan);
+	//	}
 
 }
 
