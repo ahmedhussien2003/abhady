@@ -452,12 +452,11 @@ int execute_command(char *command_string)
 	return 0;
 }
 
-
 int is_subseq_of_valid_cmd(const char* cmd, const char* iden) {
 
-         const char *cmd_ptr = cmd;
-	 const char *iden_ptr = iden;
 
+	 const char *cmd_ptr = cmd;
+	 const char *iden_ptr = iden;
 
 	 int cmd_length = strlen(cmd);
 	 int iden_length = strlen(iden);
@@ -501,7 +500,6 @@ void print_list(struct Command_LIST *list) {
     	// cprintf("Command: %s\n", cmmd->name);
     }
 }
-
 int process_command(int number_of_arguments, char** arguments)
 {
 	//TODO: [PROJECT'24.MS1 - #01] [1] PLAY WITH CODE! - process_command
@@ -512,35 +510,34 @@ int process_command(int number_of_arguments, char** arguments)
 	 //       cprintf("arguments[%d]: %s\n", t, arguments[t]);
 	 //   }
 
+	int i = 0;
+
 	if (number_of_arguments == 0)
 	// Early return when no arguments
 		return 0;
 
-	int i= 0;
-
 	 //makes foundCommands an empty list
 	 LIST_INIT(&foundCommands);
 
-	for (i = 0; i < NUM_OF_COMMANDS; i++)
+	for (int i = 0; i < NUM_OF_COMMANDS; i++)
 	{
 		if (strcmp(arguments[0], commands[i].name) == 0)
 		 {
 			// Command found with the correct num_of_args
-			if (( number_of_arguments - 1) ==  commands[i].num_of_args){
+			if (commands[i].num_of_args == -1 || (number_of_arguments - 1) == commands[i].num_of_args)
+			{
 
 				//empty list
 				 LIST_INIT(&foundCommands);
 
 			     return i;
-		}
+		     }
 			// Invalid number of arguments
 			else{
 				 // Insert command_name into foundCommands list for invalid number of args
 				LIST_INSERT_TAIL(&foundCommands, &commands[i]);
 			   // cprintf("invalid number of args\n");
-
 				return CMD_INV_NUM_ARGS;
-
 			}
 	    }
 	 }
