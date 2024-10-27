@@ -465,12 +465,7 @@ void test_alloc_block_BF()
 	for (int i = 0; i < numOfBFTests; ++i)
 	{
 		actualSize = testSizes[i] - sizeOfMetaData;
-				cprintf("free list is \n");
-				print_blocks_list(freeBlocksList);
 		va = tstStartVAs[i] = alloc_block(actualSize, DA_BF);
-				cprintf("size %d \n",actualSize);//-----------------------------------------
-				cprintf("free list is \n");
-				print_blocks_list(freeBlocksList);
 		tstMidVAs[i] = va + actualSize/2 ;
 		tstEndVAs[i] = va + actualSize - sizeof(short);
 
@@ -871,12 +866,7 @@ void test_free_block_FF()
 	is_correct = 1;
 	actualSize = 2*kilo + 1;
 	expected_size = ROUNDUP(actualSize + sizeOfMetaData, 2);
-//		cprintf("free list is \n");
-//		print_blocks_list(freeBlocksList);
 	va = alloc_block(actualSize, DA_FF);
-//			cprintf("size %d \n",actualSize);//-----------------------------------------
-//			cprintf("free list is \n");
-//			print_blocks_list(freeBlocksList);
 	//Check returned va
 	expected = startVAs[4*allocCntPerSize - 2];
 	if (check_block(va, expected, expected_size, 1) == 0)
@@ -1376,15 +1366,8 @@ void test_realloc_block_FF()
 		new_size = allocSizes[3] /*12+16 B*/ + allocSizes[4]/2 /*2KB/2*/ - sizeOfMetaData;
 		expectedSize = ROUNDUP(new_size + sizeOfMetaData, 2);
 		expectedVA = startVAs[blockIndex];
-//				cprintf("free list is \n");
-//				print_blocks_list(freeBlocksList);
-
 
 		va = realloc_block_FF(startVAs[blockIndex], new_size);
-//					cprintf("size %d \n",new_size);//-----------------------------------------
-//					cprintf("free list is \n");
-//					print_blocks_list(freeBlocksList);
-
 
 		//check return address
 		if (check_block(va, expectedVA, expectedSize, 1) == 0)
@@ -1413,12 +1396,9 @@ void test_realloc_block_FF()
 		new_size = allocSizes[3] + allocSizes[4] - sizeOfMetaData;
 		expectedSize = ROUNDUP(new_size + sizeOfMetaData, 2);
 		expectedVA = startVAs[blockIndex];
-//								cprintf("free list is \n");
-//								print_blocks_list(freeBlocksList);
+
 		va = realloc_block_FF(startVAs[blockIndex], new_size);
-//							cprintf("size %d \n",new_size);//-----------------------------------------
-//							cprintf("free list is \n");
-//							print_blocks_list(freeBlocksList);
+
 		expectedNumOfFreeBlks--;
 
 		if (check_block(va, expectedVA, expectedSize, 1) == 0)
