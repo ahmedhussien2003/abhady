@@ -456,8 +456,6 @@ int execute_command(char *command_string)
 int is_subseq_of_valid_cmd(const char* cmd, const char* iden) {
 
 
-	 const char *cmd_ptr = cmd;
-	 const char *iden_ptr = iden;
 
 	 int cmd_length = strlen(cmd);
 	 int iden_length = strlen(iden);
