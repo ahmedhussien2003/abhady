@@ -543,9 +543,8 @@ void *realloc_block_FF(void* va, uint32 new_size)
 		if(is_free_block(the_next_block)){
 			uint32 next_block_size = get_block_size(the_next_block);
 			uint32 total_blocks_size = va_size+next_block_size;
+			LIST_REMOVE(&freeBlocksList,the_next_block);
 			if(total_blocks_size >= new_size){
-				free_block(va);
-				LIST_REMOVE(&freeBlocksList, (struct BlockElement*)va);
 				if(total_blocks_size - new_size>=16){
 					uint32 remaining_size =total_blocks_size - new_size;
 					struct BlockElement* new_block = (struct BlockElement*)((char*)va + new_size);
