@@ -479,15 +479,15 @@ void *realloc_block_FF(void* va, uint32 new_size)
 	//panic("realloc_block_FF is not implemented yet");
 	//Your Code is Here...
 	if(new_size == 0){//realloc_block_FF(va, 0) & realloc_block_FF(NULL, 0)
-		//cprintf("--------------------(0.1)-------------------\n");
 		if(va!=NULL){
 			free_block(va);
 		}
 		return NULL;
 	}
 	if(va == NULL && new_size != 0){//realloc_block_FF(NULL, n)
-		// //cprintf("--------------------(0.2)-------------------\n");
-
+		return alloc_block_FF(new_size);
+	}
+	if(is_free_block((struct BlockElement*) va)){
 		return alloc_block_FF(new_size);
 	}
     if (new_size % 2 != 0) new_size++;
@@ -499,16 +499,14 @@ void *realloc_block_FF(void* va, uint32 new_size)
 
 	uint32 *the_next_block_after_va= (uint32*)((char*) va +va_size);
 
-	uint32 *the_footer_of_last_block_before_va=(uint32*)((char*) va -2*sizeof(uint32));
-	uint32 *the_last_block_before_va= (uint32*)((char*) va -(*the_footer_of_last_block_before_va& ~1));
+//	uint32 *the_footer_of_last_block_before_va=(uint32*)((char*) va -2*sizeof(uint32));
+//	uint32 *the_last_block_before_va= (uint32*)((char*) va -(*the_footer_of_last_block_before_va& ~1));
 
-	struct BlockElement* the_brev_block = (struct BlockElement*)the_last_block_before_va;
+	//struct BlockElement* the_brev_block = (struct BlockElement*)the_last_block_before_va;
 	struct BlockElement* the_next_block = (struct BlockElement*)the_next_block_after_va;
 
 	if(va_size > new_size){
-		//cprintf("--------------------(1)-------------------\n");
 		if(va_size-new_size>=16 || is_free_block(the_next_block)){
-			//cprintf("--------------------(1.1)-------------------\n");
 			uint32 remaining_size = va_size-new_size;
 
 			struct BlockElement* new_block = (struct BlockElement*)((char*)va + new_size);
@@ -538,54 +536,11 @@ void *realloc_block_FF(void* va, uint32 new_size)
 			return va;
 		}
 		else{
-			//cprintf("--------------------(1.2)-------------------\n");
 			return va;
 		}
 	}
 	else if(va_size < new_size){
-		//cprintf("--------------------(2)-------------------\n");
-		if(is_free_block(the_next_block)&&is_free_block(the_brev_block)){
-			//cprintf("--------------------(2.1)-------------------\n");
-			uint32 last_block_size = get_block_size(the_brev_block);
-			uint32 next_block_size = get_block_size(the_next_block);
-			uint32 total_blocks_size = last_block_size+va_size+next_block_size;
-			if(total_blocks_size >= new_size){
-				free_block(va);
-				LIST_REMOVE(&freeBlocksList, (struct BlockElement*)the_brev_block);
-				if(total_blocks_size - new_size>=16){
-					uint32 remaining_size =total_blocks_size - new_size;
-					struct BlockElement* new_block = (struct BlockElement*)((char*)the_brev_block + new_size);
-
-					set_block_data(new_block, remaining_size, 0);
-					if(LIST_EMPTY(&freeBlocksList)){
-						LIST_INSERT_TAIL(&freeBlocksList, (struct BlockElement*)new_block);
-					}
-					else{
-						bool is_insert=0;
-						struct BlockElement* blk ;
-						LIST_FOREACH(blk, &freeBlocksList){
-							if((char*) new_block<(char*) blk){
-								LIST_INSERT_BEFORE(&freeBlocksList, blk, (struct BlockElement*)new_block);
-								is_insert=1;
-								break;
-							}
-						}//LIST_FOREACH
-						if(!is_insert){
-							LIST_INSERT_TAIL(&freeBlocksList,(struct BlockElement*)new_block);
-						}
-					}//else
-					set_block_data(the_brev_block, new_size, 1);
-				}
-				else{
-					set_block_data(the_brev_block, total_blocks_size, 1);
-				}
-				*the_brev_block =va_block;
-				return the_brev_block ;
-			}
-		}
-
-		else if(is_free_block(the_next_block)){
-			//cprintf("--------------------(2.2)-------------------\n");
+		if(is_free_block(the_next_block)){
 			uint32 next_block_size = get_block_size(the_next_block);
 			uint32 total_blocks_size = va_size+next_block_size;
 			if(total_blocks_size >= new_size){
@@ -622,54 +577,14 @@ void *realloc_block_FF(void* va, uint32 new_size)
 				return va;
 			}
 		}
-		else if(is_free_block(the_brev_block)){
-			//cprintf("--------------------(2.3)-------------------\n");
-			uint32 last_block_size = get_block_size(the_brev_block);
-			uint32 total_blocks_size = last_block_size+va_size;
-			if(total_blocks_size >= new_size){
-				free_block(va);
-				LIST_REMOVE(&freeBlocksList, (struct BlockElement*)the_brev_block);
-				if(total_blocks_size - new_size>=16){
-					uint32 remaining_size =total_blocks_size - new_size;
-					struct BlockElement* new_block = (struct BlockElement*)((char*)the_brev_block + new_size);
-
-					set_block_data(new_block, remaining_size, 0);
-					if(LIST_EMPTY(&freeBlocksList)){
-						LIST_INSERT_TAIL(&freeBlocksList, (struct BlockElement*)new_block);
-					}
-					else{
-						bool is_insert=0;
-						struct BlockElement* blk ;
-						LIST_FOREACH(blk, &freeBlocksList){
-							if((char*) new_block<(char*) blk){
-								LIST_INSERT_BEFORE(&freeBlocksList, blk, (struct BlockElement*)new_block);
-								is_insert=1;
-								break;
-							}
-						}//LIST_FOREACH
-						if(!is_insert){
-							LIST_INSERT_TAIL(&freeBlocksList,(struct BlockElement*)new_block);
-						}
-					}//else
-					set_block_data(the_brev_block, new_size, 1);
-				}
-				else{
-					set_block_data(the_brev_block, total_blocks_size, 1);
-				}
-				*the_brev_block =va_block;
-				return the_brev_block ;
-			}
-		}
 		else{
-			//cprintf("--------------------(2.4)-------------------\n");
-			free_block(va);
 			va =alloc_block_FF(new_size-2*sizeof(uint32));
 			*(struct BlockElement*)va =va_block;
+			free_block(va);
 			return va;
 		}
 	}
 	else{
-		//cprintf("--------------------(3)-------------------\n");
 		return va;
 	}
 	va = sbrk(new_size);
