@@ -32,23 +32,34 @@ int holding_sleeplock(struct sleeplock *lk)
 
 void acquire_sleeplock(struct sleeplock *lk)
 {
-	//TODO: [PROJECT'24.MS1 - #13] [4] LOCKS - acquire_sleeplock
-	//COMMENT THE FOLLOWING LINE BEFORE START CODING
-	panic("acquire_sleeplock is not implemented yet");
-	//Your Code is Here...
-
+	struct Channel *chan=&(lk->chan);
+	//**38 access the channel from sleep lock
+	acquire_spinlock(&(lk->lk));
+	//**38 acquire gard of the lock
+	while (lk->locked==1){
+	sleep(chan,&(lk->lk));
+	//**38 As long as the lock is locked==>sleep
+	}
+	lk->locked=1;
+	//**38 release the gard of the lock
+	release_spinlock(&(lk->lk));
 }
 
 void release_sleeplock(struct sleeplock *lk)
 {
-	//TODO: [PROJECT'24.MS1 - #14] [4] LOCKS - release_sleeplock
-	//COMMENT THE FOLLOWING LINE BEFORE START CODING
-	panic("release_sleeplock is not implemented yet");
-	//Your Code is Here...
-
+	 struct Channel *chan=&(lk->chan);
+	 //**38 access the channel from sleep lock
+	 struct Env_Queue *waiting_queue=&(chan->queue);
+	 //**38 access the queue of channel from sleep lock
+			acquire_spinlock(&(lk->lk));
+			//**38 acquire gard of the lock
+			lk->locked=0;
+			//**38 open lock
+			if(queue_size(waiting_queue)!=0)
+			{
+				//**38 wakeup all process on channel
+						wakeup_all(chan);
+			}
+			//**38 release the gard of the lock
+			release_spinlock(&(lk->lk));
 }
-
-
-
-
-

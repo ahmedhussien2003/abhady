@@ -500,15 +500,11 @@ void print_list(struct Command_LIST *list) {
     	// cprintf("Command: %s\n", cmmd->name);
     }
 }
+
 int process_command(int number_of_arguments, char** arguments)
 {
 	//TODO: [PROJECT'24.MS1 - #01] [1] PLAY WITH CODE! - process_command
-	//cprintf("process_command function started\n");
 
-	 // Print arguments for debugging purposes
-	// for (int t = 0; t < number_of_arguments; t++) {
-	 //       cprintf("arguments[%d]: %s\n", t, arguments[t]);
-	 //   }
 
 	int i = 0;
 
@@ -560,7 +556,6 @@ int process_command(int number_of_arguments, char** arguments)
 	    }
 
     // invalid command
+  
 	return CMD_INVALID;
-
 }
-

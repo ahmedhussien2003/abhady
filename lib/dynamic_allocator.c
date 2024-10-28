@@ -172,6 +172,9 @@ void *alloc_block_FF(uint32 size)
 	//COMMENT THE FOLLOWING LINE BEFORE START CODING
 	//panic("alloc_block_FF is not implemented yet");
 	//Your Code is Here...
+	if(size==0){
+		return NULL;
+	}
 	uint32 total_size_with_H_F = size + 2 * sizeof(uint32);
 	bool isAllocate=0;
 	struct BlockElement* blk ;
@@ -223,8 +226,120 @@ void *alloc_block_BF(uint32 size)
 {
 	//TODO: [PROJECT'24.MS1 - BONUS] [3] DYNAMIC ALLOCATOR - alloc_block_BF
 	//COMMENT THE FOLLOWING LINE BEFORE START CODING
-	panic("alloc_block_BF is not implemented yet");
+	//panic("alloc_block_BF is not implemented yet");
 	//Your Code is Here...
+
+//	struct MemBlock_LIST copyFreeBlocksList;
+//	LIST_INIT(&copyFreeBlocksList);
+//	struct BlockElement *tmp;
+//	LIST_FOREACH(tmp,&freeBlocksList){
+//	     struct BlockElement newElem = *tmp;
+//
+//		LIST_INSERT_TAIL(&copyFreeBlocksList, newElem);
+//	}
+
+
+	struct MemBlock_LIST sortedFreeBlocksList;
+	LIST_INIT(&sortedFreeBlocksList);
+
+	    // Traverse the original list, removing elements and inserting them into sortedList
+	    while (!LIST_EMPTY(&freeBlocksList)) {
+	    	struct BlockElement *elem = LIST_FIRST(&freeBlocksList);
+	        LIST_REMOVE(&freeBlocksList, elem);
+
+	        // Find correct position in sortedList
+	        struct BlockElement *current = LIST_FIRST(&sortedFreeBlocksList);
+	        while (current != NULL && get_block_size(elem) >= get_block_size(current)) {
+	            current = LIST_NEXT(current);
+	        }
+
+	        // Insert element into sortedList at found position
+	        if (current == NULL) {
+	            // Insert at the end if no larger element is found
+	            LIST_INSERT_TAIL(&sortedFreeBlocksList, elem);
+	        } else {
+	            // Insert before the found element
+	            LIST_INSERT_BEFORE(&sortedFreeBlocksList, current, elem);
+	        }
+	    }
+//	    cprintf("free list is \n");
+//	    print_blocks_list(freeBlocksList);
+//
+//	    cprintf("\n \n \n sorted List is \n");
+//	    print_blocks_list(sortedFreeBlocksList);
+	    //return NULL;
+	    if(size==0){
+	    	return NULL;
+	    }
+	    if (size % 2 != 0) size++;
+	    uint32 total_size_with_H_F = size + 2 * sizeof(uint32);
+	    	bool isAllocate=0;
+	    	struct BlockElement* blk ;
+
+	    	LIST_FOREACH(blk, &sortedFreeBlocksList)
+	    	{
+	    		uint32 blk_size = get_block_size(blk);
+
+	    		if ((blk_size >= total_size_with_H_F)) {
+
+	    			if (blk_size > total_size_with_H_F + 16) {
+	    			    uint32 remaining_size = blk_size-total_size_with_H_F;
+
+	    			    struct BlockElement* new_block = (struct BlockElement*)((char*)blk + total_size_with_H_F);
+	    			    set_block_data(new_block, remaining_size, 0);
+	    			    LIST_REMOVE(&sortedFreeBlocksList,blk);
+	    			    //LIST_INSERT_TAIL(&freeBlocksList, new_block);
+	    			    LIST_INSERT_TAIL(&sortedFreeBlocksList, new_block);
+
+	    			    set_block_data(blk, total_size_with_H_F, 1);
+	    			}//Second if
+	    			else{
+	    				LIST_REMOVE(&sortedFreeBlocksList,blk);
+//	    			    LIST_REMOVE(&freeBlocksList,blk);
+
+	    				set_block_data(blk, blk_size, 1);
+	    			}
+	    			isAllocate=1;
+	    			break;
+	    		}//First if
+
+	    	}//LIST_FOREACH
+
+	    	while (!LIST_EMPTY(&sortedFreeBlocksList)) {
+	    		struct BlockElement *elem = LIST_FIRST(&sortedFreeBlocksList);
+	    		LIST_REMOVE(&sortedFreeBlocksList, elem);
+
+	    		if(LIST_EMPTY(&freeBlocksList)){
+	    			LIST_INSERT_TAIL(&freeBlocksList, elem);
+	    		}
+	    		else{
+	    			bool is_insert=0;
+	    			struct BlockElement* blk1 ;
+	    			LIST_FOREACH(blk1, &freeBlocksList)
+	    			{
+	    				if((char*) elem<(char*) blk1){
+	    					LIST_INSERT_BEFORE(&freeBlocksList, blk1, elem);
+	    					is_insert=1;
+	    					break;
+	    				}
+	    			}//LIST_FOREACH
+	    			if(!is_insert){
+	    				LIST_INSERT_TAIL(&freeBlocksList,elem);
+	    			}
+	    		}//else
+
+	    	}
+	    	if(!isAllocate)
+	    	{
+	    		blk = sbrk(total_size_with_H_F);
+
+	    		if (blk == (void *)-1) {
+	    			return NULL;
+	    		}
+	    		set_block_data(blk, total_size_with_H_F, 1);
+	    	}
+
+	    	return blk;
 
 }
 
@@ -258,47 +373,73 @@ void free_block(void *va)
 		uint32 last_block_size = get_block_size(the_brev_block);
 		uint32 next_block_size = get_block_size(the_next_block);
 		uint32 total_blocks_size = last_block_size+va_size+next_block_size;
-		struct BlockElement* the_next_next_block_after_va =LIST_NEXT(the_next_block);
-		struct BlockElement* the_last_last_block_before_va =LIST_PREV(the_brev_block);
 		LIST_REMOVE(&freeBlocksList,the_brev_block);
 		LIST_REMOVE(&freeBlocksList,the_next_block);
 		set_block_data(the_brev_block, total_blocks_size, 0);
-		if(the_last_last_block_before_va != LIST_LAST(&freeBlocksList)){
-			LIST_INSERT_AFTER(&freeBlocksList, the_last_last_block_before_va,the_brev_block);
-
+		if(LIST_EMPTY(&freeBlocksList)){
+			LIST_INSERT_TAIL(&freeBlocksList, the_brev_block);
 		}
 		else{
-			LIST_INSERT_BEFORE(&freeBlocksList, the_next_next_block_after_va,the_brev_block);
-		}
+			bool is_insert=0;
+			struct BlockElement* blk ;
+			LIST_FOREACH(blk, &freeBlocksList){
+				if((char*) the_brev_block<(char*) blk){
+					LIST_INSERT_BEFORE(&freeBlocksList, blk, the_brev_block);
+					is_insert=1;
+					break;
+				}
+			}//LIST_FOREACH
+			if(!is_insert){
+				LIST_INSERT_TAIL(&freeBlocksList,the_brev_block);
+			}
+		}//else
 	}
 	else if(is_free_block(the_brev_block)){
 		uint32 last_block_size = get_block_size(the_brev_block);
 		uint32 total_blocks_size = last_block_size+va_size;
-		struct BlockElement* the_last_last_block_before_va =LIST_PREV(the_brev_block);
-		struct BlockElement* the_next_block_after_va =LIST_PREV(the_brev_block);
 		LIST_REMOVE(&freeBlocksList,the_brev_block);
 		set_block_data(the_brev_block, total_blocks_size, 0);
-		if(the_last_last_block_before_va != LIST_LAST(&freeBlocksList)){
-			LIST_INSERT_AFTER(&freeBlocksList, the_last_last_block_before_va,the_brev_block);
+
+		if(LIST_EMPTY(&freeBlocksList)){
+			LIST_INSERT_TAIL(&freeBlocksList, the_brev_block);
 		}
 		else{
-			LIST_INSERT_BEFORE(&freeBlocksList, the_next_block_after_va,the_brev_block);
-		}
+			bool is_insert=0;
+			struct BlockElement* blk ;
+			LIST_FOREACH(blk, &freeBlocksList){
+				if((char*) the_brev_block<(char*) blk){
+					LIST_INSERT_BEFORE(&freeBlocksList, blk, the_brev_block);
+					is_insert=1;
+					break;
+				}
+			}//LIST_FOREACH
+			if(!is_insert){
+				LIST_INSERT_TAIL(&freeBlocksList,the_brev_block);
+			}
+		}//else
 	}
 	else if(is_free_block(the_next_block)){
 		uint32 next_block_size = get_block_size(the_next_block);
 		uint32 total_blocks_size = va_size+next_block_size;
-		struct BlockElement* the_next_next_block_after_va =LIST_NEXT(the_next_block);
-		struct BlockElement* the_last_block_before_va =LIST_NEXT(the_next_block);
 		LIST_REMOVE(&freeBlocksList,the_next_block);
 		set_block_data((struct BlockElement*)va, total_blocks_size, 0);
-		if(the_last_block_before_va != LIST_LAST(&freeBlocksList)){
-			LIST_INSERT_AFTER(&freeBlocksList, the_last_block_before_va,(struct BlockElement*)va);
-
+		if(LIST_EMPTY(&freeBlocksList)){
+			LIST_INSERT_TAIL(&freeBlocksList, (struct BlockElement*)va);
 		}
 		else{
-			LIST_INSERT_BEFORE(&freeBlocksList, the_next_next_block_after_va,(struct BlockElement*)va);
-		}
+			bool is_insert=0;
+			struct BlockElement* blk ;
+			LIST_FOREACH(blk, &freeBlocksList){
+				if((char*)va<(char*) blk){
+					LIST_INSERT_BEFORE(&freeBlocksList, blk, (struct BlockElement*)va);
+					is_insert=1;
+					break;
+				}
+			}//LIST_FOREACH
+			if(!is_insert){
+				LIST_INSERT_TAIL(&freeBlocksList,(struct BlockElement*)va);
+			}
+		}//else
 	}
 	else{
 		set_block_data((struct BlockElement*)va,va_size , 0);
@@ -349,6 +490,7 @@ void *realloc_block_FF(void* va, uint32 new_size)
 
 		return alloc_block_FF(new_size);
 	}
+    if (new_size % 2 != 0) new_size++;
 	new_size+=2*sizeof(uint32);
 
 	uint32 va_size = get_block_size((struct BlockElement*) va);
