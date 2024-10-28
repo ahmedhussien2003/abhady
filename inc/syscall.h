@@ -49,7 +49,9 @@ enum
 	SYS_utilities,
 	/*2024*/
 	//TODO: [PROJECT'24.MS1 - #02] [2] SYSTEM CALLS - Add suitable code here
-
+	SYS_SBRK,
+	SYS_FREE_USER_MEM,
+	SYS_ALLOCATE_USER_MEM,
 	//=====================================================================
 	NSYSCALLS
 };

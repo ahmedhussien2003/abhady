@@ -299,8 +299,26 @@ int sys_pf_calculate_allocated_pages(void)
 /*******************************/
 /* USER HEAP SYSTEM CALLS */
 /*******************************/
+
+//TODO: [PROJECT'24.MS1 - #03] [2] SYSTEM CALLS - Params Validation
+
 void sys_free_user_mem(uint32 virtual_address, uint32 size)
 {
+
+    if (virtual_address == 0)
+    {
+        env_exit();
+    }
+    else if (virtual_address < USER_HEAP_START)
+	{
+		env_exit();
+	}
+    else if(virtual_address >= USER_HEAP_MAX)
+	{
+		env_exit();
+	}
+
+
 	if(isBufferingEnabled())
 	{
 		__free_user_mem_with_buffering(cur_env, virtual_address, size);
@@ -314,21 +332,29 @@ void sys_free_user_mem(uint32 virtual_address, uint32 size)
 
 void sys_allocate_user_mem(uint32 virtual_address, uint32 size)
 {
-	//TODO: [PROJECT'24.MS1 - #03] [2] SYSTEM CALLS - Params Validation
+    if (virtual_address == 0)
+    {
+        env_exit();
+    }
+    else if (virtual_address < USER_HEAP_START || virtual_address >= USER_HEAP_MAX)
+	{
+		env_exit();
+	}
 
 	allocate_user_mem(cur_env, virtual_address, size);
 	return;
 }
 
+
 void sys_allocate_chunk(uint32 virtual_address, uint32 size, uint32 perms)
 {
-	//TODO: [PROJECT'24.MS1 - #03] [2] SYSTEM CALLS - Params Validation
 
 	allocate_chunk(cur_env->env_page_directory, virtual_address, size, perms);
 	return;
 }
 
 //2014
+
 void sys_move_user_mem(uint32 src_virtual_address, uint32 dst_virtual_address, uint32 size)
 {
 	move_user_mem(cur_env, src_virtual_address, dst_virtual_address, size);
@@ -506,6 +532,20 @@ uint32 syscall(uint32 syscallno, uint32 a1, uint32 a2, uint32 a3, uint32 a4, uin
 	switch(syscallno)
 	{
 	//TODO: [PROJECT'24.MS1 - #02] [2] SYSTEM CALLS - Add suitable code here
+	case SYS_SBRK:
+		return (uint32)sys_sbrk(a1);
+		break;
+
+	case SYS_FREE_USER_MEM:
+		sys_free_user_mem(a1,a2);
+		return 0;
+		break;
+
+
+	case SYS_ALLOCATE_USER_MEM:
+		sys_allocate_user_mem(a1,a2);
+		return 0;
+		break;
 
 	//======================================================================
 	case SYS_cputs:
