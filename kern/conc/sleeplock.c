@@ -47,19 +47,19 @@ void acquire_sleeplock(struct sleeplock *lk)
 
 void release_sleeplock(struct sleeplock *lk)
 {
-	 struct Channel *chan=&(lk->chan);
-	 //**38 access the channel from sleep lock
-	 struct Env_Queue *waiting_queue=&(chan->queue);
-	 //**38 access the queue of channel from sleep lock
-			acquire_spinlock(&(lk->lk));
-			//**38 acquire gard of the lock
-			lk->locked=0;
-			//**38 open lock
-			if(queue_size(waiting_queue)!=0)
-			{
-				//**38 wakeup all process on channel
-						wakeup_all(chan);
-			}
-			//**38 release the gard of the lock
-			release_spinlock(&(lk->lk));
+	struct Channel *chan=&(lk->chan);
+	//**38 access the channel from sleep lock
+	struct Env_Queue *waiting_queue=&(chan->queue);
+	//**38 access the queue of channel from sleep lock
+	acquire_spinlock(&(lk->lk));
+	//**38 open lock
+	if(queue_size(waiting_queue)!=0)
+	{
+		//**38 wakeup all process on channel
+		wakeup_all(chan);
+	}
+	//**38 acquire gard of the lock
+	lk->locked=0;
+	//**38 release the gard of the lock
+	release_spinlock(&(lk->lk));
 }
