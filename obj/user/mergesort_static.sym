@@ -1,7 +1,7 @@
 00200010 R __STAB_BEGIN__
-00204d20 R __STAB_END__
-00204d21 R __STABSTR_BEGIN__
-00207d29 R __STABSTR_END__
+00204d5c R __STAB_END__
+00204d5d R __STABSTR_BEGIN__
+00207d9f R __STABSTR_END__
 00800020 T _start
 00800031 t args_exist
 00800038 T _main
@@ -100,10 +100,10 @@
 00801e4a T sys_allocate_chunk
 00801e67 T sys_utilities
 00801e85 T sys_sbrk
-00801ea2 T sys_free_user_mem
-00801ebf T sys_allocate_user_mem
-00801edc T __udivdi3
-00801fec T __umoddi3
+00801ea0 T sys_free_user_mem
+00801ebc T sys_allocate_user_mem
+00801ed8 T __udivdi3
+00801fe8 T __umoddi3
 008025a0 r error_string
 00803000 D binaryname
 00803020 B myEnv

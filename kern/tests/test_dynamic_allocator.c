@@ -1504,6 +1504,136 @@ void test_realloc_block_FF()
 
 }
 
+//void test_realloc_block_FF()
+//{
+//#if USE_KHEAP
+//	panic("test_free_block: the kernel heap should be disabled. make sure USE_KHEAP = 0");
+//	return;
+//#endif
+//
+//	cprintf("===================================================\n");
+//	cprintf("***** Comprehensive Test for REALLOC with FF ******\n");
+//	cprintf("===================================================\n");
+//
+//	int eval = 0;
+//	bool is_correct;
+//	void *va, *expectedVA;
+//
+//	int initAllocatedSpace = 3 * Mega;
+//	initialize_dynamic_allocator(KERNEL_HEAP_START, initAllocatedSpace);
+//
+//	//====================================================================//
+//	// [1] Realloc with NULL VA: Expected to act as malloc
+//	//====================================================================//
+//	cprintf("1: Test realloc with VA = NULL. Acts like malloc [10%]\n");
+//	is_correct = 1;
+//	void* curVA = (void*)KERNEL_HEAP_START + sizeof(int);
+//	uint32 actualSize, expectedSize;
+//	int idx = 0;
+//
+//	for (int i = 0; i < numOfAllocs; ++i) {
+//		actualSize = allocSizes[i] - sizeOfMetaData;
+//		expectedSize = ROUNDUP(actualSize + sizeOfMetaData, 2);
+//		expectedVA = curVA + sizeOfMetaData / 2;
+//		va = startVAs[idx] = realloc_block_FF(NULL, actualSize);
+//
+//		if (check_block(va, expectedVA, expectedSize, 1) == 0) {
+//			is_correct = 0;
+//			panic("test_realloc_block_FF #1.1: Malloc behavior failed at index %d", idx);
+//		}
+//		curVA += allocSizes[i];
+//		idx++;
+//	}
+//	if (is_correct) eval += 10;
+//
+//	//====================================================================//
+//	// [2] Realloc with size = 0: Expected to free the block
+//	//====================================================================//
+//	cprintf("2: Test realloc with SIZE = 0. Acts like free [10%]\n");
+//	is_correct = 1;
+//	for (int i = 0; i < numOfAllocs; ++i) {
+//		print_blocks_list(freeBlocksList);
+//		va = realloc_block_FF(startVAs[i], 0);
+//		cprintf("blk : %x",startVAs[i]);
+//		print_blocks_list(freeBlocksList);
+//		if (va != NULL || check_block(va, startVAs[i], allocSizes[i], 0) == 0) {
+//			is_correct = 0;
+//			panic("test_realloc_block_FF #2.1: Free behavior failed for block %d", i);
+//		}
+//	}
+//	if (is_correct) eval += 10;
+//
+//	//====================================================================//
+//	// [3] Realloc to Larger Size: Reallocate with increased size
+//	//====================================================================//
+//	cprintf("3: Test realloc to increase size [50%]\n");
+//
+//	// 3.1 Try to realloc without relocation (block split allowed)
+//	cprintf("3.1: Increase size without relocation (split)\n");
+//	is_correct = 1;
+//	int blockIndex = 4 * allocCntPerSize - 1;
+//	int newSize = allocSizes[3] + allocSizes[4] / 2 - sizeOfMetaData;
+//	expectedSize = ROUNDUP(newSize + sizeOfMetaData, 2);
+//	expectedVA = startVAs[blockIndex];
+//
+//	va = realloc_block_FF(startVAs[blockIndex], newSize);
+//	if (check_block(va, expectedVA, expectedSize, 1) == 0) {
+//		is_correct = 0;
+//		cprintf("test_realloc_block_FF #3.1.1: Block split failed\n");
+//	}
+//	if (is_correct) eval += 25;
+//
+//	// 3.2 Try realloc without relocation and without block split
+//	cprintf("3.2: Increase size without relocation (no split)\n");
+//	is_correct = 1;
+//	newSize = allocSizes[3] + allocSizes[4] - sizeOfMetaData;
+//	expectedSize = ROUNDUP(newSize + sizeOfMetaData, 2);
+//	expectedVA = startVAs[blockIndex];
+//
+//	va = realloc_block_FF(startVAs[blockIndex], newSize);
+//	if (check_block(va, expectedVA, expectedSize, 1) == 0) {
+//		is_correct = 0;
+//		cprintf("test_realloc_block_FF #3.2.1: Relocation failed\n");
+//	}
+//	if (is_correct) eval += 25;
+//
+//	//====================================================================//
+//	// [4] Realloc to Smaller Size
+//	//====================================================================//
+//	cprintf("4: Test realloc to decrease size [30%]\n");
+//
+//	// 4.1 Next block full, no coalescing, split
+//	cprintf("4.1: Decrease size, no coalescing (split)\n");
+//	is_correct = 1;
+//	blockIndex = 0;
+//	newSize = allocSizes[0] - 1 * kilo;
+//	expectedSize = ROUNDUP(newSize + sizeOfMetaData, 2);
+//	expectedVA = startVAs[blockIndex];
+//	va = realloc_block_FF(startVAs[blockIndex], newSize);
+//
+//	if (check_block(va, expectedVA, expectedSize, 1) == 0) {
+//		is_correct = 0;
+//		cprintf("test_realloc_block_FF #4.1: Shrink failed\n");
+//	}
+//	if (is_correct) eval += 15;
+//
+//	// 4.2 Decrease size with internal fragmentation
+//	cprintf("4.2: Decrease size, internal fragmentation remains\n");
+//	is_correct = 1;
+//	blockIndex = 1;
+//	newSize = allocSizes[1] - 6;
+//	expectedSize = allocSizes[1];
+//	expectedVA = startVAs[blockIndex];
+//	va = realloc_block_FF(startVAs[blockIndex], newSize);
+//
+//	if (check_block(va, expectedVA, expectedSize, 1) == 0) {
+//		is_correct = 0;
+//		cprintf("test_realloc_block_FF #4.2: Fragmentation handling failed\n");
+//	}
+//	if (is_correct) eval += 15;
+//
+//	cprintf("Comprehensive test_realloc_block_FF completed. Evaluation = %d%%\n", eval);
+//}
 
 void test_realloc_block_FF_COMPLETE()
 {
