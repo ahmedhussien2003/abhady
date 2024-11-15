@@ -205,16 +205,21 @@ void *alloc_block_FF(uint32 size)
 	}//LIST_FOREACH
 	if(!isAllocate)
 	{
-		blk = sbrk(total_size_with_H_F);
+		void* ss = sbrk(1);
 
-		if (blk == (void *)-1) {
+		if (ss == (void *)-1) {
 			return NULL;
 		}
-		set_block_data(blk, total_size_with_H_F, 1);
-	}
+		else{
+			uint32* initialize_End=((uint32*)((char*)ss+PAGE_SIZE-sizeof(int)));
+			*initialize_End = 1;
 
-//	cprintf("free list is \n");
-//	print_blocks_list(freeBlocksList);
+			set_block_data(ss, PAGE_SIZE , 1);
+
+			free_block(ss);
+		}
+		return alloc_block_FF(size);
+	}
 
 	return blk;
 
@@ -330,14 +335,22 @@ void *alloc_block_BF(uint32 size)
 
 	    	}
 	    	if(!isAllocate)
-	    	{
-	    		blk = sbrk(total_size_with_H_F);
+	    		{
+	    			void* ss = sbrk(1);
 
-	    		if (blk == (void *)-1) {
-	    			return NULL;
+	    			if (ss == (void *)-1) {
+	    				return NULL;
+	    			}
+	    			else{
+	    				uint32* initialize_End=((uint32*)((char*)ss+PAGE_SIZE-sizeof(int)));
+	    				*initialize_End = 1;
+
+	    				set_block_data(ss, PAGE_SIZE , 1);
+
+	    				free_block(ss);
+	    			}
+	    			return alloc_block_BF(size);
 	    		}
-	    		set_block_data(blk, total_size_with_H_F, 1);
-	    	}
 
 	    	return blk;
 
@@ -356,10 +369,12 @@ void free_block(void *va)
 		return;
 	}
 	uint32 va_size = get_block_size((struct BlockElement*) va);
+
 	uint32 *the_next_block_after_va= (uint32*)((char*) va +va_size);
 
 	uint32 *the_footer_of_last_block_before_va=(uint32*)((char*) va -2*sizeof(uint32));
 	uint32 *the_last_block_before_va= (uint32*)((char*) va -(*the_footer_of_last_block_before_va& ~1));
+
 
 	struct BlockElement* the_brev_block = (struct BlockElement*)the_last_block_before_va;
 	struct BlockElement* the_next_block = (struct BlockElement*)the_next_block_after_va;

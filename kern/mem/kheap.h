@@ -6,6 +6,8 @@
 #endif
 
 #include <inc/types.h>
+#include <inc/queue.h>
+
 
 
 /*2017*/
@@ -42,6 +44,24 @@ int numOfKheapVACalls ;
 
 
 //TODO: [PROJECT'24.MS2 - #01] [1] KERNEL HEAP - add suitable code here
+uint32 kheap_start;
+uint32 kheap_break;
+uint32 kheap_limit;
+
+void initializeFreeHeapArr();
+int findFreePages(int numOfPages);
+
+struct HeapPageElement
+{
+	bool freePage;
+	int numOfNextFreePages;
+//	LIST_ENTRY(HeapPageElement) prev_next_info;	/* linked list links */
+};// __attribute__((packed))
+
+
+
+//LIST_HEAD(HeapPage_LIST, HeapPageElement);
+//struct HeapPage_LIST freeHeapList ;
 
 
 #endif // FOS_KERN_KHEAP_H_

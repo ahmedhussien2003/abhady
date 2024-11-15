@@ -4,6 +4,45 @@
 #include <inc/dynamic_allocator.h>
 #include "memory_manager.h"
 
+//#define maxNumOfPages ((KERNEL_HEAP_MAX - KERNEL_HEAP_START) / PAGE_SIZE)
+struct HeapPageElement freeHeapArr[NUM_OF_KHEAP_PAGES];
+
+#define VAPage(index) kheap_limit + PAGE_SIZE + (index * PAGE_SIZE)
+
+
+void initializeFreeHeapArr() {
+    for (uint32 i = 0; i < NUM_OF_KHEAP_PAGES; i++) {
+        freeHeapArr[i].freePage = 1;
+        freeHeapArr[i].numOfNextFreePages = ((KERNEL_HEAP_MAX - kheap_limit - PAGE_SIZE)/ PAGE_SIZE) - i;
+
+//        cprintf("freePage = %d \n",freeHeapArr[i].freePage);
+//        cprintf("num of free pages = %d \n",freeHeapArr[i].numOfNextFreePages);
+    }
+}
+
+
+int findFreePages(int numOfPages){
+    for (uint32 i = 0; i < NUM_OF_KHEAP_PAGES; i++) {
+    	if(freeHeapArr[i].freePage && freeHeapArr[i].numOfNextFreePages > 0){
+//			cprintf("numOfNextFreePages = %d \n",freeHeapArr[i].numOfNextFreePages);
+//			cprintf("numOfPages = %d \n",numOfPages);
+
+    		if(freeHeapArr[i].numOfNextFreePages >= numOfPages){
+//    			cprintf("numOfNextFreePages = %d \n",freeHeapArr[i].numOfNextFreePages);
+//    			cprintf("numOfPages = %d \n",numOfPages);
+    			return i;
+    		}
+    		else{
+    			i = i + freeHeapArr[i].numOfNextFreePages -1 ;
+    		}
+    	}
+    }
+//	cprintf("----------------------------------------\n");
+    return -1; //not found any free pages = numOfPages
+}
+
+
+
 //Initialize the dynamic allocator of kernel heap with the given start address, size & limit
 //All pages in the given range should be allocated
 //Remember: call the initialize_dynamic_allocator(..) to complete the initialization
@@ -14,8 +53,54 @@ int initialize_kheap_dynamic_allocator(uint32 daStart, uint32 initSizeToAllocate
 {
 	//TODO: [PROJECT'24.MS2 - #01] [1] KERNEL HEAP - initialize_kheap_dynamic_allocator
 	// Write your code here, remove the panic and write your code
-	panic("initialize_kheap_dynamic_allocator() is not implemented yet...!!");
+	//panic("initialize_kheap_dynamic_allocator() is not implemented yet...!!");
+
+	// Define and initialize start, break, and limit for kernel heap
+	kheap_start = ROUNDDOWN(daStart,PAGE_SIZE);  // Start of the dynamic allocator for kernel heap
+	kheap_break = ROUNDUP(daStart + initSizeToAllocate,PAGE_SIZE);  // Current end of allocated space
+	kheap_limit = ROUNDUP(daLimit,PAGE_SIZE);  // Hard limit for allocations in kernel heap
+
+
+    if (kheap_break > kheap_limit) {
+        panic("Initial size exceeds the limit for kernel heap allocation!");
+    }
+
+
+    uint32 * ptr_page_table;
+    for(uint32 i = kheap_start ; i < kheap_break; i += PAGE_SIZE){
+        //[1] Check if the page exists or not?
+    	struct FrameInfo* ptr_frame_info = get_frame_info(ptr_page_directory,i, &ptr_page_table);
+
+    	if (ptr_frame_info == NULL){//not mapped
+        	//[2] Allocate new frame
+        	int ret = allocate_frame(&ptr_frame_info);
+        	if (ret == E_NO_MEM)
+        	{
+                panic("No memory !");
+        	}
+        	//[3] Map the given i to the allocated frame
+        	ret = map_frame(ptr_page_directory, ptr_frame_info, i, PERM_USER|PERM_WRITEABLE);
+        	if (ret == E_NO_MEM)
+        	{
+        		//free the allocated frame
+        		free_frame(ptr_frame_info) ;
+                panic("No memory !");
+        	}
+
+    	}
+
+    }
+
+    // Initialize dynamic allocator for the kernel heap
+    initialize_dynamic_allocator(kheap_start, kheap_break - kheap_start);
+
+    // Initialize FreeHeapArray
+    initializeFreeHeapArr();
+
+
+    return 0; // Success
 }
+
 
 void* sbrk(int numOfPages)
 {
@@ -30,12 +115,48 @@ void* sbrk(int numOfPages)
 	 */
 
 	//MS2: COMMENT THIS LINE BEFORE START CODING==========
-	return (void*)-1 ;
+	//return (void*)-1 ;
 	//====================================================
 
 	//TODO: [PROJECT'24.MS2 - #02] [1] KERNEL HEAP - sbrk
 	// Write your code here, remove the panic and write your code
-	panic("sbrk() is not implemented yet...!!");
+	//panic("sbrk() is not implemented yet...!!");
+
+	if(numOfPages == 0){
+		return (void*) kheap_break;
+	}
+	uint32 old_kheap_break = kheap_break;
+	if( numOfPages > 0 ){
+		if(kheap_break + numOfPages * PAGE_SIZE > kheap_limit){
+			return (void*)-1 ;
+		}
+
+	    uint32 * ptr_page_table;
+	    for(uint32 i = kheap_break ; i < kheap_break + numOfPages * PAGE_SIZE; i += PAGE_SIZE){
+	        //[1] Check if the page exists or not?
+	    	struct FrameInfo* ptr_frame_info = get_frame_info(ptr_page_directory,i, &ptr_page_table);
+
+	    	if (ptr_frame_info == NULL){//not mapped
+
+	        	//[2] Allocate new frame
+	        	int ret = allocate_frame(&ptr_frame_info);
+	        	if (ret == E_NO_MEM)
+	        	{
+	        		return (void*)-1 ;
+	        	}
+	        	//[3] Map the given i to the allocated frame
+	        	ret = map_frame(ptr_page_directory, ptr_frame_info, i, PERM_USER|PERM_WRITEABLE);
+	        	if (ret == E_NO_MEM)
+	        	{
+	        		//free the allocated frame
+	        		free_frame(ptr_frame_info) ;
+	        		return (void*)-1 ;
+	        	}
+	    	}
+	    }
+	    kheap_break += numOfPages * PAGE_SIZE;
+	}
+    return (void*)old_kheap_break;
 }
 
 //TODO: [PROJECT'24.MS2 - BONUS#2] [1] KERNEL HEAP - Fast Page Allocator
@@ -44,9 +165,68 @@ void* kmalloc(unsigned int size)
 {
 	//TODO: [PROJECT'24.MS2 - #03] [1] KERNEL HEAP - kmalloc
 	// Write your code here, remove the panic and write your code
-	kpanic_into_prompt("kmalloc() is not implemented yet...!!");
+	//kpanic_into_prompt("kmalloc() is not implemented yet...!!");
+
 
 	// use "isKHeapPlacementStrategyFIRSTFIT() ..." functions to check the current strategy
+	 if (size == 0) {
+		 return NULL; // Cannot allocate zero bytes
+	    }
+
+	 int pageNumber = -(kheap_limit/PAGE_SIZE)-1;
+
+//	 cprintf("----------> %d \n",VAPage(pageNumber) );
+	 if (size <= DYN_ALLOC_MAX_BLOCK_SIZE) {
+		 void *addr = NULL;
+		 if(isKHeapPlacementStrategyFIRSTFIT()){
+		     addr = alloc_block(size, DA_FF);
+		 }
+		 else if(isKHeapPlacementStrategyBESTFIT()){
+		     addr = alloc_block(size, DA_BF);
+		 }
+
+	     return addr;
+	 }
+	 else{
+		 // Page allocation for larger sizes
+	     unsigned int num_pages = ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE;
+
+	     if(isKHeapPlacementStrategyFIRSTFIT()){// use strategy FIRSTFIT
+
+	    	 pageNumber = findFreePages(num_pages);
+		     if(pageNumber == -1){
+		    	 return NULL; // not found space
+		     }
+
+		     uint32 * ptr_page_table;
+		     for ( unsigned int i = pageNumber ; i < pageNumber+num_pages ; i++) {
+	 			//[1] Check if the page exists or not?
+	 		    struct FrameInfo* ptr_frame_info = get_frame_info(ptr_page_directory,VAPage(i), &ptr_page_table);
+
+	 		    if (ptr_frame_info == NULL){//not mapped
+
+	 		        //[2] Allocate new frame
+	 		       	int ret = allocate_frame(&ptr_frame_info);
+	 		       	if (ret == E_NO_MEM)
+	 		       	{
+	 		       		return NULL; // Failed to allocate a frame
+	 		       	}
+	 		        //[3] Map the given i to the allocated frame
+	 		       	ret = map_frame(ptr_page_directory, ptr_frame_info, VAPage(i), PERM_WRITEABLE);
+	 		       	if (ret == E_NO_MEM)
+	 		       	{
+	 		       		//free the allocated frame
+	 		       		free_frame(ptr_frame_info) ;
+	 		       		return NULL; // Failed to allocate a frame
+	 		        }
+	 		    }
+	 		   freeHeapArr[i].freePage=0;
+	 		   freeHeapArr[i].numOfNextFreePages=0;
+	 		}
+	 	 }
+	    }
+
+	return (void *)VAPage(pageNumber);
 
 }
 
