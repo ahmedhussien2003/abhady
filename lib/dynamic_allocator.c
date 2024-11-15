@@ -601,13 +601,7 @@ void *realloc_block_FF(void* va, uint32 new_size)
 	else{
 		return va;
 	}
-	va = sbrk(new_size);
 
-	if (va == (void *)-1) {
-		return NULL;
-	}
-	set_block_data(va, new_size, 1);
-	*(struct BlockElement*)va =va_block;
 	return va;
 }
 

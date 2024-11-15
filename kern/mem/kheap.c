@@ -14,7 +14,7 @@ void initializeFreeHeapArr() {
     for (uint32 i = 0; i < NUM_OF_KHEAP_PAGES; i++) {
         freeHeapArr[i].freePage = 1;
         freeHeapArr[i].numOfNextFreePages = ((KERNEL_HEAP_MAX - kheap_limit - PAGE_SIZE)/ PAGE_SIZE) - i;
-
+        freeHeapArr[i].numOfAllocatePages = 0;
 //        cprintf("freePage = %d \n",freeHeapArr[i].freePage);
 //        cprintf("num of free pages = %d \n",freeHeapArr[i].numOfNextFreePages);
     }
@@ -41,7 +41,11 @@ int findFreePages(int numOfPages){
     return -1; //not found any free pages = numOfPages
 }
 
-
+void showFreeHeapArr(){
+	for (uint32 i = 0; i < NUM_OF_KHEAP_PAGES; i++) {
+		        cprintf("%d.freePage: %d     numOfNextFreePages: %d     numOfAllocatePages: %d \n",i,freeHeapArr[i].freePage,freeHeapArr[i].numOfNextFreePages,freeHeapArr[i].numOfAllocatePages);
+	}
+}
 
 //Initialize the dynamic allocator of kernel heap with the given start address, size & limit
 //All pages in the given range should be allocated
@@ -79,7 +83,7 @@ int initialize_kheap_dynamic_allocator(uint32 daStart, uint32 initSizeToAllocate
                 panic("No memory !");
         	}
         	//[3] Map the given i to the allocated frame
-        	ret = map_frame(ptr_page_directory, ptr_frame_info, i, PERM_USER|PERM_WRITEABLE);
+        	ret = map_frame(ptr_page_directory, ptr_frame_info, i, PERM_WRITEABLE);
         	if (ret == E_NO_MEM)
         	{
         		//free the allocated frame
@@ -145,7 +149,7 @@ void* sbrk(int numOfPages)
 	        		return (void*)-1 ;
 	        	}
 	        	//[3] Map the given i to the allocated frame
-	        	ret = map_frame(ptr_page_directory, ptr_frame_info, i, PERM_USER|PERM_WRITEABLE);
+	        	ret = map_frame(ptr_page_directory, ptr_frame_info, i, PERM_WRITEABLE);
 	        	if (ret == E_NO_MEM)
 	        	{
 	        		//free the allocated frame
@@ -222,10 +226,18 @@ void* kmalloc(unsigned int size)
 	 		    }
 	 		   freeHeapArr[i].freePage=0;
 	 		   freeHeapArr[i].numOfNextFreePages=0;
+	 		   if(i == pageNumber){
+		 		   freeHeapArr[i].numOfAllocatePages = num_pages;
+	 		   }
+	 		   else{
+		 		   freeHeapArr[i].numOfAllocatePages=-1;
+	 		   }
 	 		}
 	 	 }
 	    }
 
+
+//	 showFreeHeapArr();
 	return (void *)VAPage(pageNumber);
 
 }
@@ -281,6 +293,45 @@ void *krealloc(void *virtual_address, uint32 new_size)
 {
 	//TODO: [PROJECT'24.MS2 - BONUS#1] [1] KERNEL HEAP - krealloc
 	// Write your code here, remove the panic and write your code
+
+//	if(new_size == 0){
+//		if(virtual_address!=NULL){
+//			free_block(virtual_address);
+//		}
+//		return NULL;
+//	}
+//	if(virtual_address == NULL && new_size != 0){//realloc_block_FF(NULL, n)
+//		return kmalloc(new_size);
+//	}
+//
+//	void virtual_address_copy = *virtual_address;
+//
+//	if(virtual_address < kheap_break){ // from BLOCK ALLOCATOR
+//		 if (new_size <= DYN_ALLOC_MAX_BLOCK_SIZE) { // to BLOCK ALLOCATOR
+//			 virtual_address = realloc_block_FF(virtual_address,new_size);
+//			 *virtual_address = virtual_address_copy;
+//			 return virtual_address;
+//		 }
+//		 else{ // to PAGE ALLOCATOR
+//			 kfree(virtual_address);
+//			 virtual_address = kmalloc(new_size);
+//			 *virtual_address = virtual_address_copy;
+//			 return virtual_address;
+//		 }
+//	}
+//	else if(virtual_address > kheap_limit + PAGE_SIZE){  // from PAGE ALLOCATOR
+//		 if (new_size <= DYN_ALLOC_MAX_BLOCK_SIZE) { // to BLOCK ALLOCATOR
+//			 kfree(virtual_address);
+//			 virtual_address = kmalloc(new_size);
+//			 *virtual_address = virtual_address_copy;
+//			 return virtual_address;
+//		 }
+//		 else{ // to PAGE ALLOCATOR ---------------------------------------------------
+//
+//		 }
+//	}
+
+
 	return NULL;
 	panic("krealloc() is not implemented yet...!!");
 }
