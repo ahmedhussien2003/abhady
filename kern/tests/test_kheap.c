@@ -555,12 +555,21 @@ int test_kmalloc_firstfit2()
 		if(((int)pf_calculate_free_frames() - freeDiskFrames) !=  0)  { correct = 0; cprintf("7 Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n"); }
 		if ((freeFrames - (int)sys_calculate_free_frames()) <  514) { correct = 0; cprintf("7 Wrong allocation: \n"); }
 
+//		showFreeHeapArr();
+//		cprintf("---------------------------------------------------------------\n");
+//		cprintf("addres will free : %x   \n",ptr_allocations[6]);
+
 		//3 MB Hole
 		freeFrames = (int)sys_calculate_free_frames() ;
 		freeDiskFrames = (int)pf_calculate_free_frames() ;
 		kfree(ptr_allocations[6]);
 		if(((int)pf_calculate_free_frames() - freeDiskFrames) !=  0)  { correct = 0; cprintf("8 Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n"); }
 		if (((int)sys_calculate_free_frames() - freeFrames) < 768) { correct = 0; cprintf("8 Wrong free: \n"); }
+
+
+//		showFreeHeapArr();
+//		cprintf("---------------------------------------------------------------\n");
+//		cprintf("addres will free : %x   \n",ptr_allocations[1]);
 
 		//2 MB Hole [Resulting Hole = 2 MB + 2 MB = 4 MB]
 		freeFrames = (int)sys_calculate_free_frames() ;
@@ -569,10 +578,20 @@ int test_kmalloc_firstfit2()
 		if (((int)sys_calculate_free_frames() - freeFrames) < 512) { correct = 0; cprintf("9 Wrong free: \n"); }
 		if(((int)pf_calculate_free_frames() - freeDiskFrames) !=  0)  { correct = 0; cprintf("9 Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n"); }
 
+//		cprintf("addres of first free apase : %x   \n",kheap_limit + PAGE_SIZE + (findFreePages((5*Mega-kilo)/PAGE_SIZE))*PAGE_SIZE);
+//		showFreeHeapArr();
+//		cprintf("---------------------------------------------------------------\n");
+
+//		cprintf("addres will free : %x   \n",ptr_allocations[6]);
+
 		//5 MB
 		freeFrames = (int)sys_calculate_free_frames() ;
 		freeDiskFrames = (int)pf_calculate_free_frames() ;
 		ptr_allocations[8] = kmalloc(5*Mega-kilo);
+
+//		cprintf("ptr_allocations[8] : %x           the corect plase : %x\n",ptr_allocations[8],(ACTUAL_START + 9*Mega + 16*kilo));
+//		showFreeHeapArr();
+
 		if ((uint32) ptr_allocations[8] != (ACTUAL_START + 9*Mega + 16*kilo)) { correct = 0; cprintf("10 Wrong start address for the allocated space... \n"); }
 		if(((int)pf_calculate_free_frames() - freeDiskFrames) !=  0)  { correct = 0; cprintf("10 Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n"); }
 		if ((freeFrames - (int)sys_calculate_free_frames()) <   5*Mega/PAGE_SIZE) { correct = 0; cprintf("10 Wrong allocation: \n"); }
@@ -1024,13 +1043,20 @@ int test_kfree_bestfirstfit()
 	//kfree some of the allocated spaces [10%]
 	cprintf("\n2. kfree some of the allocated spaces [10%]\n");
 	{
+//		cprintf("--------------(1)-------------------\n");
 		//kfree 1st 2 MB
 		int freeFrames = sys_calculate_free_frames() ;
 		int freeDiskFrames = pf_calculate_free_frames() ;
+//		cprintf("--------------(2)-------------------\n");
 		kfree(ptr_allocations[0]);
+//		cprintf("--------------(3)-------------------\n");
 		if ((freeDiskFrames - pf_calculate_free_frames()) != 0) { correct = 0; cprintf("2.1 Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n"); }
+//		cprintf("--------------(3.1)-------------------\n");
+//		cprintf("last freeFrames = %d           new freeFrames = %d  \n",freeFrames,0);
 		if ((sys_calculate_free_frames() - freeFrames) < 512 ) { correct = 0; cprintf("2.1 Wrong kfree: pages in memory are not freed correctly\n"); }
+//		cprintf("--------------(3.2)-------------------\n");
 
+//		cprintf("--------------(4)-------------------\n");
 		//kfree 1st 2 KB from BLOCK Allocator
 		freeFrames = sys_calculate_free_frames() ;
 		freeDiskFrames = pf_calculate_free_frames() ;
@@ -1038,6 +1064,7 @@ int test_kfree_bestfirstfit()
 		if ((freeDiskFrames - pf_calculate_free_frames()) != 0) { correct = 0; cprintf("2.2 Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n"); }
 		if ((sys_calculate_free_frames() - freeFrames) != 0 ) { correct = 0; cprintf("2.2 Wrong free: freeing a block from the dynamic allocator should not affect the free frames\n"); }
 
+//		cprintf("--------------(5)-------------------\n");
 		//kfree 2nd 2 MB
 		freeFrames = sys_calculate_free_frames() ;
 		freeDiskFrames = pf_calculate_free_frames() ;
@@ -1045,6 +1072,7 @@ int test_kfree_bestfirstfit()
 		if ((freeDiskFrames - pf_calculate_free_frames()) != 0) { correct = 0; cprintf("2.3 Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n"); }
 		if ((sys_calculate_free_frames() - freeFrames) < 512) { correct = 0; cprintf("2.3 Wrong kfree: pages in memory are not freed correctly\n"); }
 
+//		cprintf("--------------(6)-------------------\n");
 		//kfree 6 MB
 		freeFrames = sys_calculate_free_frames() ;
 		freeDiskFrames = pf_calculate_free_frames() ;
@@ -1096,6 +1124,7 @@ int test_kfree_bestfirstfit()
 	//Allocate after kfree [15%]
 	cprintf("\n4. Allocate after kfree [15%]\n");
 	{
+//		showFreeHeapArr();
 		//1 KB [Should be allocated in 1st hole in the Dynamic Allocator]
 		freeFrames = sys_calculate_free_frames() ;
 		freeDiskFrames = pf_calculate_free_frames() ;
@@ -1110,6 +1139,7 @@ int test_kfree_bestfirstfit()
 		{
 			ptr[i] = 9 ;
 		}
+//		showFreeHeapArr();
 
 		//Allocate in merged freed space
 		//3 MB
@@ -1125,7 +1155,7 @@ int test_kfree_bestfirstfit()
 		{
 			ptr[i] = 8 ;
 		}
-
+//		showFreeHeapArr();
 		//1 MB
 		freeFrames = sys_calculate_free_frames() ;
 		freeDiskFrames = pf_calculate_free_frames() ;
@@ -1148,6 +1178,7 @@ int test_kfree_bestfirstfit()
 	{
 		/*[PAGE ALLOCATOR]*/
 		{
+
 			//kfree 3 MB [PAGE ALLOCATOR: Should be Merged with NEXT 6 MB hole - total = 9MB]
 			freeFrames = sys_calculate_free_frames() ;
 			freeDiskFrames = pf_calculate_free_frames() ;
@@ -1299,7 +1330,13 @@ int test_kfree_bestfirstfit()
 			//30 MB
 			freeFrames = sys_calculate_free_frames() ;
 			freeDiskFrames = pf_calculate_free_frames() ;
+
+
 			ptr_allocations[10] = kmalloc(30*Mega);
+
+//			cprintf("ptr_allocations[10] = %x \n",ptr_allocations[10]);
+//			cprintf("ACTUAL_START = %x \n",ACTUAL_START);
+
 			if ((uint32) ptr_allocations[10] != (ACTUAL_START)) { correct = 0; cprintf("7.4 Wrong start address for the allocated space... check return address of kmalloc\n"); }
 			if ((pf_calculate_free_frames() - freeDiskFrames) != 0) { correct = 0; cprintf("7.4 Page file is changed while it's not expected to. (pages are wrongly allocated/de-allocated in PageFile)\n"); }
 			if ((freeFrames - sys_calculate_free_frames()) < 30*Mega/PAGE_SIZE) { correct = 0; cprintf("7.4 Wrong allocation: pages are not loaded successfully into memory\n"); }
