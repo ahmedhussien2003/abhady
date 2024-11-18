@@ -51,6 +51,7 @@ uint32 kheap_limit;
 void initializeFreeHeapArr();
 int findFreePages(int numOfPages);
 void showFreeHeapArr();
+int indexPage(void * VAPage);
 
 struct HeapPageElement
 {
