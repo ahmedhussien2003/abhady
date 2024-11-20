@@ -104,6 +104,7 @@ int initialize_kheap_dynamic_allocator(uint32 daStart, uint32 initSizeToAllocate
         		free_frame(ptr_frame_infoo) ;
                 panic("No memory !");
         	}
+        	ptr_frame_infoo->virtualAddress = (i & 0xFFFFF000);
 
     	}
 
@@ -170,6 +171,8 @@ void* sbrk(int numOfPages)
 	        		free_frame(ptr_frame_infoo) ;
 	        		return (void*)-1 ;
 	        	}
+	        	ptr_frame_infoo->virtualAddress = (i & 0xFFFFF000);
+
 	    	}
 	    }
 	    kheap_break += numOfPages * PAGE_SIZE;
@@ -237,6 +240,9 @@ void* kmalloc(unsigned int size)
 	 		       		free_frame(ptr_frame_infoo) ;
 	 		       		return NULL; // Failed to allocate a frame
 	 		        }
+	 		       	int va = VAPage(i) ;
+	 	        	ptr_frame_infoo->virtualAddress = va & 0xFFFFF000;
+
 	 		    }
 	 		   freeHeapArr[i].freePage=0;
 	 		   freeHeapArr[i].numOfNextFreePages=0;
@@ -275,7 +281,7 @@ void kfree(void* virtual_address)
 		 int start_vs = indexPage(virtual_address);
 		 int numofpages = freeHeapArr[start_vs].numOfAllocatePages;
 		 if(numofpages == -1){
-			  panic("this address not allocated from here");
+			  panic("this address not allocated from here");
 		 }
 
 		 uint32 *ptr_page_tablee;
@@ -285,6 +291,7 @@ void kfree(void* virtual_address)
 	         if (ptr_frame_infoo != NULL) {
 	        	 unmap_frame(ptr_page_directory,VAPage(i));
 //	        	 free_frame(ptr_frame_infoo);
+	        	 ptr_frame_infoo->virtualAddress = 0;
 
 		         freeHeapArr[i].freePage=1;
 		         freeHeapArr[i].numOfAllocatePages=0;
@@ -308,7 +315,7 @@ void kfree(void* virtual_address)
 
 	 }
 	 else
-	  panic("invalid address");
+	  panic("invalid address");
 
 }
 
@@ -328,12 +335,23 @@ unsigned int kheap_virtual_address(unsigned int physical_address)
 {
 	//TODO: [PROJECT'24.MS2 - #06] [1] KERNEL HEAP - kheap_virtual_address
 	// Write your code here, remove the panic and write your code
-	panic("kheap_virtual_address() is not implemented yet...!!");
+//	panic("kheap_virtual_address() is not implemented yet...!!");
 
 	//return the virtual address corresponding to given physical_address
 	//refer to the project presentation and documentation for details
 
 	//EFFICIENT IMPLEMENTATION ~O(1) IS REQUIRED ==================
+	struct FrameInfo *ptr_frame_infoo;
+	ptr_frame_infoo = to_frame_info(physical_address);
+	if (ptr_frame_infoo->references > 0)
+	{
+		int off = physical_address - ROUNDDOWN(physical_address, PAGE_SIZE);
+
+		return ptr_frame_infoo->virtualAddress + off ;
+	}
+
+	return 0;
+
 }
 //=================================================================================//
 //============================== BONUS FUNCTION ===================================//
@@ -353,6 +371,6 @@ void *krealloc(void *virtual_address, uint32 new_size)
 	//TODO: [PROJECT'24.MS2 - BONUS#1] [1] KERNEL HEAP - krealloc
 	// Write your code here, remove the panic and write your code
 
-	return NULL;
+
 	panic("krealloc() is not implemented yet...!!");
 }
