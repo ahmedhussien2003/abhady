@@ -867,12 +867,45 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 #if USE_KHEAP
 	//TODO: [PROJECT'24.MS2 - #07] [2] FAULT HANDLER I - create_user_kern_stack
 	// Write your code here, remove the panic and write your code
-	panic("create_user_kern_stack() is not implemented yet...!!");
+//	panic("create_user_kern_stack() is not implemented yet...!!");
 
 	//allocate space for the user kernel stack.
 	//remember to leave its bottom page as a GUARD PAGE (i.e. not mapped)
 	//return a pointer to the start of the allocated space (including the GUARD PAGE)
 	//On failure: panic
+
+
+    uint32 * ptr_page_table;
+    for(uint32 i = ((uint32)USTACKTOP - PAGE_SIZE) ; i >= ((uint32)USTACKTOP - KERNEL_STACK_SIZE); i -= PAGE_SIZE){
+        //[1] Check if the page exists or not?
+    	struct FrameInfo* ptr_frame_infoo = get_frame_info(ptr_user_page_directory,i, &ptr_page_table);
+
+    	if (ptr_frame_infoo == NULL){//not mapped
+        	//[2] Allocate new frame
+        	int retur = allocate_frame(&ptr_frame_infoo);
+        	if (retur == E_NO_MEM)
+        	{
+                panic("No memory !");
+        	}
+        	//[3] Map the given i to the allocated frame
+        	if(i==USTACKTOP - KERNEL_STACK_SIZE){
+            	retur = map_frame(ptr_user_page_directory, ptr_frame_infoo, i, PERM_WRITEABLE|~PERM_PRESENT);
+
+        	}
+        	else{
+            	retur = map_frame(ptr_user_page_directory, ptr_frame_infoo, i, PERM_WRITEABLE);
+        	}
+        	if (retur == E_NO_MEM)
+        	{
+        		//free the allocated frame
+        		free_frame(ptr_frame_infoo) ;
+                panic("No memory !");
+        	}
+
+    	}
+    }
+
+    return ((void *)USTACKTOP - PAGE_SIZE);
 
 
 #else
