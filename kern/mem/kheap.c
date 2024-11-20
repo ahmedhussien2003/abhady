@@ -323,12 +323,30 @@ unsigned int kheap_physical_address(unsigned int virtual_address)
 {
 	//TODO: [PROJECT'24.MS2 - #05] [1] KERNEL HEAP - kheap_physical_address
 	// Write your code here, remove the panic and write your code
-	panic("kheap_physical_address() is not implemented yet...!!");
+	//panic("kheap_physical_address() is not implemented yet...!!");
 
 	//return the physical address corresponding to given virtual_address
 	//refer to the project presentation and documentation for details
 
 	//EFFICIENT IMPLEMENTATION ~O(1) IS REQUIRED ==================
+
+    uint32 page_table_index = PTX(virtual_address);
+    uint32 physical_address_offset = virtual_address % PAGE_SIZE;
+
+    uint32 *ptr_page_table;
+    uint32 page_table_existance = get_page_table(ptr_page_directory, virtual_address, &ptr_page_table);
+    if(page_table_existance == TABLE_NOT_EXIST)
+        return 0;
+
+    uint32 page_table_entry = ptr_page_table[page_table_index];
+    if(ptr_page_table[page_table_index ] == 0)
+        return 0;
+
+    uint32 frame_number = page_table_entry >> PGSHIFT;
+    uint32 physical_address_first_part=frame_number * PAGE_SIZE ;
+    uint32 physical_address_final_part=physical_address_first_part+physical_address_offset;
+    //get_frame_info()
+    return physical_address_final_part;
 }
 
 unsigned int kheap_virtual_address(unsigned int physical_address)
