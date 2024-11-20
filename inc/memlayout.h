@@ -214,6 +214,7 @@ struct FrameInfo {
 
 	struct Env *proc;
 	uint32 bufferedVA;
+	uint32 virtualAddress;
 	unsigned char isBuffered;
 };
 
