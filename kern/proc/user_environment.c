@@ -907,7 +907,6 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 
     return ((void *)USTACKTOP - PAGE_SIZE);
 
-
 #else
 	if (KERNEL_HEAP_MAX - __cur_k_stk < KERNEL_STACK_SIZE)
 		panic("Run out of kernel heap!! Unable to create a kernel stack for the process. Can't create more processes!");
