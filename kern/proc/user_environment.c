@@ -945,7 +945,16 @@ void initialize_uheap_dynamic_allocator(struct Env* e, uint32 daStart, uint32 da
 	//	1) there's no initial allocations for the dynamic allocator of the user heap (=0)
 	//	2) call the initialize_dynamic_allocator(..) to complete the initialization
 	//panic("initialize_uheap_dynamic_allocator() is not implemented yet...!!");
+	e->uheap_start = ROUNDDOWN(daStart,PAGE_SIZE);
+	e->uheap_limit = ROUNDUP(daLimit,PAGE_SIZE);
+	e->uheap_break = e->uheap_start ;
 
+    if (e->uheap_break > e->uheap_limit) {
+        panic("Initial size exceeds the limit for user heap allocation!");
+    }
+    // Initialize dynamic allocator for the kernel heap
+    initialize_dynamic_allocator(e->uheap_start, 0);
+    return;
 }
 
 //==============================================================
