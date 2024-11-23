@@ -874,38 +874,39 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 	//return a pointer to the start of the allocated space (including the GUARD PAGE)
 	//On failure: panic
 
+	uint32* stack = kmalloc(KERNEL_STACK_SIZE);
+	 if (stack==NULL)
+	 {
+	  panic("no space to allocate");
+	 }
+	 unmap_frame(ptr_user_page_directory,(uint32)stack);
 
-    uint32 * ptr_page_table;
-    for(uint32 i = ((uint32)USTACKTOP - PAGE_SIZE) ; i >= ((uint32)USTACKTOP - KERNEL_STACK_SIZE); i -= PAGE_SIZE){
-        //[1] Check if the page exists or not?
-    	struct FrameInfo* ptr_frame_infoo = get_frame_info(ptr_user_page_directory,i, &ptr_page_table);
+	 return ((void *)stack);
 
-    	if (ptr_frame_infoo == NULL){//not mapped
-        	//[2] Allocate new frame
-        	int retur = allocate_frame(&ptr_frame_infoo);
-        	if (retur == E_NO_MEM)
-        	{
-                panic("No memory !");
-        	}
-        	//[3] Map the given i to the allocated frame
-        	if(i==USTACKTOP - KERNEL_STACK_SIZE){
-            	retur = map_frame(ptr_user_page_directory, ptr_frame_infoo, i, PERM_WRITEABLE|~PERM_PRESENT);
-
-        	}
-        	else{
-            	retur = map_frame(ptr_user_page_directory, ptr_frame_infoo, i, PERM_WRITEABLE);
-        	}
-        	if (retur == E_NO_MEM)
-        	{
-        		//free the allocated frame
-        		free_frame(ptr_frame_infoo) ;
-                panic("No memory !");
-        	}
-
-    	}
-    }
-
-    return ((void *)USTACKTOP - PAGE_SIZE);
+//    for(uint32 i = ((uint32)USTACKTOP - KERNEL_STACK_SIZE ) ; i < ((uint32)USTACKTOP - PAGE_SIZE); i += PAGE_SIZE){
+//        //[1] Check if the page exists or not?
+//		struct FrameInfo* ptr_frame_infoo;
+//
+//		//[2] Allocate new frame
+//		int retur = allocate_frame(&ptr_frame_infoo);
+//		if (retur == E_NO_MEM)
+//		{
+//			panic("No memory !");
+//		}
+//		//[3] Map the given i to the allocated frame
+//		retur = map_frame(ptr_user_page_directory, ptr_frame_infoo, i, PERM_WRITEABLE | PERM_USER);
+//		if (retur == E_NO_MEM)
+//		{
+//			//free the allocated frame
+//			free_frame(ptr_frame_infoo) ;
+//			panic("No memory !");
+//		}
+//		cprintf("--------------(1)--------------\n");
+//		memset((void*)i, 0, PAGE_SIZE);
+//
+//	}
+//
+//    return ((void *)(USTACKTOP - PAGE_SIZE));
 
 #else
 	if (KERNEL_HEAP_MAX - __cur_k_stk < KERNEL_STACK_SIZE)
@@ -944,6 +945,7 @@ void initialize_uheap_dynamic_allocator(struct Env* e, uint32 daStart, uint32 da
 	//	1) there's no initial allocations for the dynamic allocator of the user heap (=0)
 	//	2) call the initialize_dynamic_allocator(..) to complete the initialization
 	//panic("initialize_uheap_dynamic_allocator() is not implemented yet...!!");
+
 }
 
 //==============================================================
