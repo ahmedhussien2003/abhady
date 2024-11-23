@@ -363,7 +363,7 @@ unsigned int kheap_virtual_address(unsigned int physical_address)
 	ptr_frame_infoo = to_frame_info(physical_address);
 	if (ptr_frame_infoo->references > 0)
 	{
-		int off = physical_address - ROUNDDOWN(physical_address, PAGE_SIZE);
+		int off = physical_address % PAGE_SIZE;
 
 		return ptr_frame_infoo->virtualAddress + off ;
 	}
