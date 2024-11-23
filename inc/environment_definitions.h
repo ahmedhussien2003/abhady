@@ -121,6 +121,9 @@ struct Env {
 
 	//=======================================================================
 	//TODO: [PROJECT'24.MS2 - #10] [3] USER HEAP - add suitable code here
+	uint32 uheap_start;
+	uint32 uheap_break;
+	uint32 uheap_limit;
 
 	//=======================================================================
 	//for page file management

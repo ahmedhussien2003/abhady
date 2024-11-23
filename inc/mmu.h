@@ -72,6 +72,9 @@
 // hardware, so user processes are allowed to set them arbitrarily.
 #define PERM_AVAILABLE	0xE00	// Available for software use
 
+
+#define PERM_MARKED 0x800 //Page it marked
+
 // Only flags in PTE_USER may be used in system calls.
 #define PTE_USER	(PTE_AVAIL | PTE_P | PTE_W | PTE_U)
 
