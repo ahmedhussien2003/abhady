@@ -122,6 +122,7 @@ uint32 calculate_required_frames(uint32* page_directory, uint32 sva, uint32 size
 //=====================================
 void* sys_sbrk(int numOfPages)
 {
+	//TODO: [PROJECT'24.MS2 - #11] [3] USER HEAP - sys_sbrk
 	/* numOfPages > 0: move the segment break of the current user program to increase the size of its heap
 	 * 				by the given number of pages. You should allocate NOTHING,
 	 * 				and returns the address of the previous break (i.e. the beginning of newly mapped memory).
@@ -135,15 +136,26 @@ void* sys_sbrk(int numOfPages)
 	 * 		be that sys_sbrk returns (void*) -1 and that the segment break and the process heap are unaffected.
 	 * 		You might have to undo any operations you have done so far in this case.
 	 */
-
-	//TODO: [PROJECT'24.MS2 - #11] [3] USER HEAP - sys_sbrk
-	/*====================================*/
-	/*Remove this line before start coding*/
-	return (void*)-1 ;
-	/*====================================*/
 	struct Env* env = get_cpu_proc(); //the current running Environment to adjust its break limit
 
+	if(numOfPages == 0){
+			return (void*) env->uheap_break;
+	}
 
+	if(env->uheap_break + numOfPages * PAGE_SIZE > env->uheap_limit){
+				return (void*)-1 ;
+		}
+	uint32 old_uheap_break = env->uheap_break;
+
+	if( numOfPages > 0 ){
+			env->uheap_break += numOfPages * PAGE_SIZE;
+	}
+	allocate_user_mem(env, old_uheap_break, numOfPages * PAGE_SIZE);
+
+//	if(old_uheap_break == 0){
+//	    initialize_dynamic_allocator((uint32)env->uheap_start, (uint32)numOfPages * PAGE_SIZE);
+//	}
+	return (void*)old_uheap_break;
 }
 
 //=====================================

@@ -147,55 +147,28 @@ void fault_handler(struct Trapframe *tf)
 	{
 		if (userTrap)
 		{
-			/*============================================================================================*/
-			//TODO: [PROJECT'24.MS2 - #08] [2] FAULT HANDLER I - Check for invalid pointers
-			//(e.g. pointing to unmarked user heap page, kernel or wrong access rights),
-			//your code is here
+        /*============================================================================================*/
+		//TODO: [PROJECT'24.MS2 - #08] [2] FAULT HANDLER I - Check for invalid pointers
+		//(e.g. pointing to unmarked user heap page, kernel or wrong access rights),
+		//your code is here
 
-//		   uint32 *ptr_page_table;
+uint32 page_permissions = pt_get_page_permissions(faulted_env->env_page_directory,fault_va);
 
-//		   uint32 pde = faulted_env->env_page_directory[PDX(fault_va)];
+		if((page_permissions & PERM_MARKED) != PERM_MARKED){
+	      env_exit();
+		}
 
+//        cprintf("------------(2)-----------\n");
 
-//		    uint32 page_table_existance = get_page_table(faulted_env->env_page_directory, fault_va, &ptr_page_table);
-//
-//		    uint32 page_table_entry = ptr_page_table[PTX(fault_va)];
-//
-//		    uint32 frame_number = page_table_entry >> PGSHIFT;
-//
-//		    uint32 physical_address=(frame_number * PAGE_SIZE) + (fault_va % PAGE_SIZE);
+		if(fault_va >= USER_LIMIT){
+		  env_exit();
+		}
 
-//		    uint32 *page_table = (uint32 *)(pde & ~0xFFF); // Mask lower 12 bits
-//		    *ptr_page_table = page_table;
-//
-//		    uint32 pte = page_table[PTX(fault_va)];
-//
-//		    // Check if the page table entry is present
-//		    if (!(pte & PERM_PRESENT)) {
-//		         // Page not present
-//		    }
-//
-//		   uint32 page_permissions = (faulted_env->env_page_directory[PDX(fault_va)]& ~0xFFF)[PTX(fault_va)];
-//		    cprintf("------------(1)-----------\n");
+//        cprintf("------------(3)-----------\n");
 
-		    if((fault_va & PERM_MARKED) != PERM_MARKED){
-			 env_exit();
-		    }
-
-//		    cprintf("------------(2)-----------\n");
-
-		    if(fault_va > USER_LIMIT){
-		    	env_exit();
-		    }
-
-//		    cprintf("------------(3)-----------\n");
-
-			if((fault_va & PERM_WRITEABLE) == PERM_WRITEABLE){
-			  env_exit();
-			}
-
-
-//		    cprintf("------------(4)-----------\n");
+	  if((page_permissions & PERM_WRITEABLE) == PERM_WRITEABLE){
+		env_exit();
+	  }
 
 			/*============================================================================================*/
 		}
@@ -272,68 +245,44 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 		//cprintf("PLACEMENT=========================WS Size = %d\n", wsSize );
 		//TODO: [PROJECT'24.MS2 - #09] [2] FAULT HANDLER I - Placement
 		// Write your code here, remove the panic and write your code
-//		panic("page_fault_handler().PLACEMENT is not implemented yet...!!");
 
-		//refer to the project presentation and documentation for details
 		  struct WorkingSetElement*objws= env_page_ws_list_create_element(faulted_env,fault_va);
 //			cprintf("----------------(2)--------------------\n");
-
 		  struct FrameInfo* ptr_frame_infoo;
 //			cprintf("----------------(3)--------------------\n");
-
-
 		   //[2] Allocate new frame
 		   int ret = allocate_frame(&ptr_frame_infoo);
 		   if (ret == E_NO_MEM)
 		   {
-		    panic("No memory !");
+			panic("No memory !");
 		   }
 //			cprintf("----------------(4)--------------------\n");
-
 		   //[3] Map the given i to the allocated frame
 		   ret = map_frame(faulted_env->env_page_directory, ptr_frame_infoo, fault_va, PERM_USER | PERM_WRITEABLE);
 		   if (ret == E_NO_MEM)
 		   {
-		    //free the allocated frame
-		    free_frame(ptr_frame_infoo) ;
-		    panic("No memory !");
+			//free the allocated frame
+			free_frame(ptr_frame_infoo) ;
+			panic("No memory !");
 		   }
 		   ptr_frame_infoo->virtualAddress = fault_va & 0xFFFFF000;
-
-
-
 //		   cprintf("----------------(5)--------------------\n");
-
-		   int retfoutlt = pf_read_env_page(faulted_env, (void *)fault_va);
-		   if (retfoutlt == E_PAGE_NOT_EXIST_IN_PF){
-			   if ((fault_va <= USER_HEAP_MAX && fault_va >= USER_HEAP_START)||(fault_va >= USTACKBOTTOM && fault_va <= USTACKTOP )){
-				   LIST_INSERT_TAIL(&(faulted_env->page_WS_list) ,objws );
-			   }
-			   else{
-				   sched_kill_env(faulted_env->env_id);
-				   return;
+		   int ret_Foutlt = pf_read_env_page(faulted_env, (void *)fault_va);
+		   if (ret_Foutlt == E_PAGE_NOT_EXIST_IN_PF){
+				if (!((fault_va < USER_HEAP_MAX && fault_va > USER_HEAP_START)||(fault_va > USTACKBOTTOM && fault_va < USTACKTOP ) )){
+				   env_exit();
 			   }
 		   }
-		  else{
-			  LIST_INSERT_TAIL(&(faulted_env->page_WS_list) ,objws );
-		  }
-
+		  LIST_INSERT_TAIL(&(faulted_env->page_WS_list) ,objws );
 //			cprintf("----------------(6)--------------------\n");
-
-
 		  if (faulted_env->page_WS_max_size == (LIST_SIZE(&(faulted_env->page_WS_list)))){
 //				cprintf("----------------(7)--------------------\n");
-
-
 			  faulted_env->page_last_WS_element = LIST_FIRST(&(faulted_env->page_WS_list));
 		  }
 		  else{
 //				cprintf("----------------(8)--------------------\n");
-
 			  faulted_env->page_last_WS_element = NULL;
-
 		  }
-
 //			cprintf("----------------(7)--------------------\n");
 
 
