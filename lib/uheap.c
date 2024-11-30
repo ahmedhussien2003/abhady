@@ -1,5 +1,40 @@
 #include <inc/lib.h>
 
+
+struct UserHeapPageElement pages_status[NUM_OF_UHEAP_PAGES];
+
+//int findFreePagesOfPagesStatusArr(int numOfPages){
+//    for (uint32 i = 0; i < NUM_OF_UHEAP_PAGES; i++) {
+//    	if(pages_status[i].freePage && (int)pages_status[i].numOfNextFreePages > 0){
+//
+//    		if((int)pages_status[i].numOfNextFreePages >= numOfPages){
+//
+//    			return i;
+//    		}
+//    		else{
+//    			i = i + pages_status[i].numOfNextFreePages -1 ;
+//    		}
+//    	}
+//    }
+//    return -1; //not found any free pages = numOfPages
+//}
+
+void showPagesStatusArr(){
+	int lastPage=0;
+	for (uint32 i = 0; i < (USER_HEAP_MAX - myEnv->uheap_limit - PAGE_SIZE)/ PAGE_SIZE; i++) {
+		int r = myEnv->uheap_limit + PAGE_SIZE + (i * PAGE_SIZE);
+
+		if(pages_status[i].isAllocatePage && lastPage==0){
+			cprintf("%d - %x  isAllocatePage: %d      numOfAllocatePages: %d \n",i,r,pages_status[i].isAllocatePage,pages_status[i].numOfAllocatePages);
+		}
+		else if(!pages_status[i].isAllocatePage && lastPage==1){
+			cprintf("%d - %x  isAllocatePage: %d      numOfAllocatePages: %d \n",i,r,pages_status[i].isAllocatePage,pages_status[i].numOfAllocatePages);
+		}
+		lastPage=pages_status[i].isAllocatePage;
+
+	}
+}
+
 //==================================================================================//
 //============================ REQUIRED FUNCTIONS ==================================//
 //==================================================================================//
@@ -24,11 +59,112 @@ void* malloc(uint32 size)
 	//==============================================================
 	//TODO: [PROJECT'24.MS2 - #12] [3] USER HEAP [USER SIDE] - malloc()
 	// Write your code here, remove the panic and write your code
-	panic("malloc() is not implemented yet...!!");
-	return NULL;
+	//panic("malloc() is not implemented yet...!!");
+	//return NULL;
 	//Use sys_isUHeapPlacementStrategyFIRSTFIT() and	sys_isUHeapPlacementStrategyBESTFIT()
 	//to check the current strategy
 
+//	 // Initialize dynamic array
+//	if(!isInitialize){
+//		for (uint32 i = 0; i < NUM_OF_UHEAP_PAGES; i++) {
+//			pages_status[i].freePage = 1;
+//			pages_status[i].numOfNextFreePages = ((NUM_OF_UHEAP_PAGES - sys_get_user_limit() - PAGE_SIZE)/ PAGE_SIZE) - i;
+//			pages_status[i].numOfAllocatePages = 0;
+//
+//		}
+//		isInitialize=1;
+//	}
+
+	 if (size <= DYN_ALLOC_MAX_BLOCK_SIZE) {
+//		 cprintf("----------------(1)------------------\n");
+	 		 void *addr = NULL;
+	 		 if(sys_isUHeapPlacementStrategyFIRSTFIT()){
+//	 			 cprintf("----------------(1.1)------------------\n");
+	 		     addr = alloc_block(size, DA_FF);
+	 		 }
+	 		 else if(sys_isUHeapPlacementStrategyBESTFIT()){
+//	 			 cprintf("----------------(1.2)------------------\n");
+	 		     addr = alloc_block(size, DA_BF);
+	 		 }
+
+// 			 cprintf("----------------(1.3)------------------\n");
+	 	     return addr;
+	 	 }
+	 else{
+//		 cprintf("----------------(2)------------------\n");
+
+	     unsigned int wanted_size = ROUNDUP(size, PAGE_SIZE);
+	     uint32 start = myEnv->uheap_limit + PAGE_SIZE;
+
+	     if(sys_isUHeapPlacementStrategyFIRSTFIT()){// use strategy FIRSTFIT
+//			 cprintf("----------------(2....)------------------\n");
+
+
+    		 uint32 num_of_pages = 0;
+    		 int start_page ;
+    		 for(start_page = start ; start_page < USER_HEAP_MAX ; start_page += PAGE_SIZE){
+    			 if(pages_status[(start_page - start)/PAGE_SIZE].isAllocatePage == 0){
+//    				 cprintf("----------------(2.1)------------------\n");
+    				 num_of_pages++;
+        			 if(num_of_pages >= wanted_size/PAGE_SIZE){
+//        				 cprintf("----------------(2.3)------------------\n");
+//        				 cprintf("wanted_size = %d \n",wanted_size/PAGE_SIZE);
+//        				 cprintf("wanted_size = %x \n",wanted_size);
+//
+//        				 cprintf("num_of_pages = %d \n",num_of_pages);
+//        				 cprintf("num_of_pages = %x \n",num_of_pages*PAGE_SIZE);
+
+        				 break;
+        			 }
+//        			 if(pages_status[(start_page - start)/PAGE_SIZE+1].isAllocatePage == 1){
+//         				cprintf("num_of_pages = %d \n",num_of_pages);
+//        			 }
+    			 }
+    			 else{
+//    				 cprintf("----------------(2.2)------------------\n");
+    				 num_of_pages = 0;
+    			 }
+    		 }
+    		 if(num_of_pages == 0 || ((int)(wanted_size/PAGE_SIZE) > (int)num_of_pages) )
+    			 return NULL;//not found any space
+
+    		 uint32 startAddressToAllocate = start_page - (num_of_pages * PAGE_SIZE) + PAGE_SIZE;
+
+//			cprintf("---------------------------------------------------\n");
+//			cprintf("wanted_size = %d \n",wanted_size/PAGE_SIZE);
+//			cprintf("start_vs = %d \n",(startAddressToAllocate-start)/PAGE_SIZE);
+//			cprintf("numofpages allocated = %d \n",num_of_pages);
+//			cprintf("---------------------------------------------------\n");
+
+		     // mark in array
+		     for ( unsigned int i = (startAddressToAllocate-start)/PAGE_SIZE ; i < ((startAddressToAllocate-start)/PAGE_SIZE) + num_of_pages ; i++) {
+
+//				 cprintf("----------------(2.5)------------------\n");
+
+		    	 pages_status[i].isAllocatePage=1;
+		    	 if(i == (startAddressToAllocate-start)/PAGE_SIZE){
+		    		 pages_status[i].numOfAllocatePages = num_of_pages;
+		    	 }
+		    	 else{
+		    		 pages_status[i].numOfAllocatePages=-1;
+		    	 }
+
+		     }
+//			 cprintf("----------------(2.6)------------------\n");
+
+//			 cprintf("USER_HEAP_START = %x \n",USER_HEAP_START);
+//			 cprintf("start = %x \n",start);
+//			 cprintf("start_page = %x \n",start_page);
+//			 cprintf("startAddressToAllocate = %x \n",startAddressToAllocate);
+//			 cprintf("USER_HEAP_MAX = %x \n",USER_HEAP_MAX);
+
+    		 sys_allocate_user_mem(startAddressToAllocate,wanted_size);
+//			 cprintf("----------------(2.7)------------------\n");
+
+    		 return (void*) startAddressToAllocate;
+	     }
+	 }
+	 return NULL;
 }
 
 //=================================
@@ -38,7 +174,56 @@ void free(void* virtual_address)
 {
 	//TODO: [PROJECT'24.MS2 - #14] [3] USER HEAP [USER SIDE] - free()
 	// Write your code here, remove the panic and write your code
-	panic("free() is not implemented yet...!!");
+//	panic("free() is not implemented yet...!!");
+
+	if((uint32)virtual_address >= USER_HEAP_MAX || (uint32)virtual_address < USER_HEAP_START)
+		panic("This address isn't accessed in free()");
+
+	if( (myEnv->uheap_start <= (uint32)virtual_address) && ((uint32)virtual_address < myEnv->uheap_break) )
+	{
+		return free_block(virtual_address);
+	}
+	else if(((uint32)virtual_address >= (myEnv->uheap_limit + PAGE_SIZE)) && ((uint32)virtual_address <= KERNEL_HEAP_MAX)){
+
+		int start_vs = ((int)virtual_address - myEnv->uheap_limit - PAGE_SIZE) / PAGE_SIZE;
+		int numofpages = pages_status[start_vs].numOfAllocatePages;
+		if(numofpages == -1){
+			panic("this address not allocated from here");
+		}
+
+//		cprintf("---------------------------------------------------\n");
+//
+//		cprintf("start_vs = %d \n",start_vs);
+//		cprintf("numofpages will free = %d \n",numofpages);
+//		cprintf("---------------------------------------------------\n");
+
+
+	     // mark in array
+	     for ( unsigned int i = start_vs ; i < start_vs + numofpages ; i++) {
+	    	 pages_status[i].isAllocatePage = 0;
+    		 pages_status[i].numOfAllocatePages = 0;
+	     }
+
+		sys_free_user_mem((uint32)virtual_address,numofpages*PAGE_SIZE);
+		return;
+	}
+	else
+	  panic("invalid address");
+
+//		va = ROUNDDOWN( va, PAGE_SIZE);
+//		uint32 start_address , wanted_size;
+//		int page_status = pages_status[(va-USER_HEAP_START)/PAGE_SIZE];
+//		if(page_status == 0)
+//			return;
+//
+//		else{
+//			start_address = (page_status*-1);
+//			wanted_size=pages_status[start_address];
+//		}
+//		sys_free_user_mem(start_address,wanted_size);
+//		return;
+//	}
+
 }
 
 

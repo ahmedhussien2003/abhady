@@ -124,7 +124,6 @@ struct Env {
 	uint32 uheap_start;
 	uint32 uheap_break;
 	uint32 uheap_limit;
-
 	//=======================================================================
 	//for page file management
 	uint32* disk_env_pgdir;
