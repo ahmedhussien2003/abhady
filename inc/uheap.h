@@ -17,6 +17,7 @@ void free(void* virtual_address);
 void sfree(void* virtual_address);
 void *realloc(void *virtual_address, uint32 new_size);
 void showPagesStatusArr();
+uint32 addressOfSpaceToAllocteInArrayFF(uint32 size);
 
 struct UserHeapPageElement
 {

@@ -209,21 +209,6 @@ void free(void* virtual_address)
 	}
 	else
 	  panic("invalid address");
-
-//		va = ROUNDDOWN( va, PAGE_SIZE);
-//		uint32 start_address , wanted_size;
-//		int page_status = pages_status[(va-USER_HEAP_START)/PAGE_SIZE];
-//		if(page_status == 0)
-//			return;
-//
-//		else{
-//			start_address = (page_status*-1);
-//			wanted_size=pages_status[start_address];
-//		}
-//		sys_free_user_mem(start_address,wanted_size);
-//		return;
-//	}
-
 }
 
 
@@ -232,15 +217,55 @@ void free(void* virtual_address)
 //=================================
 void* smalloc(char *sharedVarName, uint32 size, uint8 isWritable)
 {
-	//==============================================================
-	//DON'T CHANGE THIS CODE========================================
+
 	if (size == 0) return NULL ;
 	//==============================================================
 	//TODO: [PROJECT'24.MS2 - #18] [4] SHARED MEMORY [USER SIDE] - smalloc()
 	// Write your code here, remove the panic and write your code
-	panic("smalloc() is not implemented yet...!!");
-	return NULL;
+	//panic("smalloc() is not implemented yet...!!");
+	//return NULL;
+    unsigned int wanted_size = ROUNDUP(size, PAGE_SIZE);
+    uint32 start = myEnv->uheap_limit + PAGE_SIZE;
+	uint32 num_of_pages = 0;
+	int start_page ;
+	for(start_page = start ; start_page < USER_HEAP_MAX ; start_page += PAGE_SIZE){
+	 if(pages_status[(start_page - start)/PAGE_SIZE].isAllocatePage == 0){
+		 num_of_pages++;
+		 if(num_of_pages >= wanted_size/PAGE_SIZE){
+			 break;
+		 }
+	 }
+	 else{
+		 num_of_pages = 0;
+	 }
+	}
+	if(num_of_pages == 0 || ((int)(wanted_size/PAGE_SIZE) > (int)num_of_pages) )
+	 return NULL;//not found any space
+
+	uint32 startAddressToAllocate = start_page - (num_of_pages * PAGE_SIZE) + PAGE_SIZE;
+
+	// mark in array
+	for ( unsigned int i = (startAddressToAllocate-start)/PAGE_SIZE ; i < ((startAddressToAllocate-start)/PAGE_SIZE) + num_of_pages ; i++) {
+
+	pages_status[i].isAllocatePage=1;
+	if(i == (startAddressToAllocate-start)/PAGE_SIZE){
+	 pages_status[i].numOfAllocatePages = num_of_pages;
+	}
+	else{
+	 pages_status[i].numOfAllocatePages=-1;
+	}
+	}
+//	cprintf("----------------(1 smalloc)----------------\n");
+
+	 int ret = sys_createSharedObject(sharedVarName,wanted_size,isWritable,(void*)startAddressToAllocate);
+
+	 if(ret == E_SHARED_MEM_EXISTS || ret == E_NO_SHARE )
+		 return NULL;
+//	cprintf("----------------(2 smalloc)----------------\n");
+
+	 return (void*) startAddressToAllocate;
 }
+
 
 //========================================
 // [5] SHARE ON ALLOCATED SHARED VARIABLE:
@@ -249,8 +274,53 @@ void* sget(int32 ownerEnvID, char *sharedVarName)
 {
 	//TODO: [PROJECT'24.MS2 - #20] [4] SHARED MEMORY [USER SIDE] - sget()
 	// Write your code here, remove the panic and write your code
-	panic("sget() is not implemented yet...!!");
-	return NULL;
+	//panic("sget() is not implemented yet...!!");
+	int shsize=	sys_getSizeOfSharedObject(ownerEnvID, sharedVarName);
+	if(shsize<=0){
+		return NULL;
+	}
+
+    unsigned int wanted_size = ROUNDUP(shsize, PAGE_SIZE);
+    uint32 start = myEnv->uheap_limit + PAGE_SIZE;
+	uint32 num_of_pages = 0;
+	int start_page ;
+	for(start_page = start ; start_page < USER_HEAP_MAX ; start_page += PAGE_SIZE){
+	 if(pages_status[(start_page - start)/PAGE_SIZE].isAllocatePage == 0){
+		 num_of_pages++;
+		 if(num_of_pages >= wanted_size/PAGE_SIZE){
+			 break;
+		 }
+	 }
+	 else{
+		 num_of_pages = 0;
+	 }
+	}
+	if(num_of_pages == 0 || ((int)(wanted_size/PAGE_SIZE) > (int)num_of_pages) )
+	 return NULL;//not found any space
+
+	uint32 startAddressToAllocate = start_page - (num_of_pages * PAGE_SIZE) + PAGE_SIZE;
+
+	// mark in array
+	for ( unsigned int i = (startAddressToAllocate-start)/PAGE_SIZE ; i < ((startAddressToAllocate-start)/PAGE_SIZE) + num_of_pages ; i++) {
+
+	pages_status[i].isAllocatePage=1;
+	if(i == (startAddressToAllocate-start)/PAGE_SIZE){
+	 pages_status[i].numOfAllocatePages = num_of_pages;
+	}
+	else{
+	 pages_status[i].numOfAllocatePages=-1;
+	}
+	}
+//	cprintf("----------------(1 sget)----------------\n");
+
+	int ret = sys_getSharedObject(  ownerEnvID, sharedVarName, (void*) startAddressToAllocate);
+//	cprintf("----------------(2 sget)----------------\n");
+
+	if(ret == E_SHARED_MEM_NOT_EXISTS )
+		return NULL;
+//	cprintf("----------------(3 sget)----------------\n");
+
+	return (void*) startAddressToAllocate;
 }
 
 
