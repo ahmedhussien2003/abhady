@@ -390,9 +390,15 @@ void *krealloc(void *virtual_address, uint32 new_size)
 	// Write your code here, remove the panic and write your code
 
 	if(new_size == 0){
+//    	cprintf("-------------(1)------------------\n");
+
 		if(virtual_address != NULL){
-			free_block(virtual_address);
+//	    	cprintf("-------------(2)------------------\n");
+
+			kfree(virtual_address);
 		}
+//    	cprintf("-------------(3)------------------\n");
+
 		return NULL;
 	}
 	if(virtual_address == NULL && new_size != 0){//realloc_block_FF(NULL, n)
@@ -403,16 +409,16 @@ void *krealloc(void *virtual_address, uint32 new_size)
 
 	if( ((uint32)virtual_address < kheap_break) && ((uint32)virtual_address >kheap_start) ){ // from BLOCK ALLOCATOR
 		 if (new_size <= DYN_ALLOC_MAX_BLOCK_SIZE) { // to BLOCK ALLOCATOR
-			 cprintf("--------------(1111)------------------\n");
+//			 cprintf("--------------(1111)------------------\n");
 			 return realloc_block_FF(virtual_address,new_size);
-			 cprintf("--------------(2222)------------------\n");
+//			 cprintf("--------------(2222)------------------\n");
 
 		 }
 		 else{ // to PAGE ALLOCATOR
 			 void *new_address = kmalloc(new_size);
-			 cprintf("--------------(1)------------------\n");
+//			 cprintf("--------------(1)------------------\n");
 			 memcpy(new_address, virtual_address, get_block_size((struct BlockElement*)virtual_address));
-			 cprintf("--------------(2)------------------\n");
+//			 cprintf("--------------(2)------------------\n");
 			 kfree(virtual_address);
 			 return new_address;
 		 }
@@ -422,12 +428,12 @@ void *krealloc(void *virtual_address, uint32 new_size)
 		 int numOfAllocatePagesInVA = freeHeapArr[start_vs].numOfAllocatePages;
 		if (new_size <= DYN_ALLOC_MAX_BLOCK_SIZE) { // to BLOCK ALLOCATOR
 			 void *new_address = kmalloc(new_size);
-			 if (new_address == NULL) return virtual_address;
-			 cprintf("--------------(3)------------------\n");
+			 if (new_address == NULL) return NULL;
+//			 cprintf("--------------(3)------------------\n");
 	            uint32 copy_size = numOfAllocatePagesInVA * PAGE_SIZE;
 
-			 memcpy(new_address, virtual_address, copy_size);
-			 cprintf("--------------(4)------------------\n");
+//			 memcpy(new_address, virtual_address, copy_size);
+//			 cprintf("--------------(4)------------------\n");
 
 			 kfree(virtual_address);
 			 return new_address;
@@ -496,15 +502,60 @@ void *krealloc(void *virtual_address, uint32 new_size)
 					     return virtual_address;
 					 }
 				 }
-				 void *new_address = kmalloc(new_size);
-				 cprintf("--------------(6)------------------\n");
-				 if (new_address == NULL) return virtual_address;
 
-				 memcpy(new_address, virtual_address, numOfAllocatePagesInVA*PAGE_SIZE);
-				 cprintf("--------------(7)------------------\n");
+				 void *new_addressss = kmalloc(new_size);
+				 if (new_addressss == NULL) return NULL;
 
+			     uint32 * ptr_page_table;
+			     unsigned int i;
+			     for ( i = indexPage(new_addressss); i < indexPage(new_addressss) + numOfAllocatePagesInVA; i++) {
+		 		    struct FrameInfo* ptr_frame_infoo = get_frame_info(ptr_page_directory,VAPage(i), &ptr_page_table);
+
+	 		       	int rete = map_frame(ptr_page_directory, ptr_frame_infoo, VAPage(i), PERM_WRITEABLE);
+	 		       	if (rete == E_NO_MEM)
+	 		       	{
+	 		       		//free the allocated frame
+	 		       		free_frame(ptr_frame_infoo) ;
+	 		       		return NULL; // Failed to allocate a frame
+	 		        }
+	 		       int va = VAPage(i) ;
+	 		       ptr_frame_infoo->virtualAddress = va & 0xFFFFF000;
+		 		   freeHeapArr[i].freePage=0;
+		 		   freeHeapArr[i].numOfNextFreePages=0;
+		 		   freeHeapArr[i].numOfAllocatePages=-1;
+			     }
+			     for ( ; i <indexPage(new_addressss+ new_size) ; i++) {
+		 			//[1] Check if the page exists or not?
+		 		    struct FrameInfo* ptr_frame_infoo = get_frame_info(ptr_page_directory,VAPage(i), &ptr_page_table);
+
+		 		    if (ptr_frame_infoo == NULL){//not mapped
+
+		 		        //[2] Allocate new frame
+		 		       	int ret = allocate_frame(&ptr_frame_infoo);
+		 		       	if (ret == E_NO_MEM)
+		 		       	{
+		 		       		return NULL; // Failed to allocate a frame
+		 		       	}
+		 		        //[3] Map the given i to the allocated frame
+		 		       	ret = map_frame(ptr_page_directory, ptr_frame_infoo, VAPage(i), PERM_WRITEABLE);
+		 		       	if (ret == E_NO_MEM)
+		 		       	{
+		 		       		//free the allocated frame
+		 		       		free_frame(ptr_frame_infoo) ;
+		 		       		return NULL; // Failed to allocate a frame
+		 		        }
+		 		       	int va = VAPage(i) ;
+		 	        	ptr_frame_infoo->virtualAddress = va & 0xFFFFF000;
+		 		    }
+			 		   freeHeapArr[i].freePage=0;
+			 		   freeHeapArr[i].numOfNextFreePages=0;
+			 		   freeHeapArr[i].numOfAllocatePages=-1;
+			     }
+
+
+//				 cprintf("--------------(6)------------------\n");
 				 kfree(virtual_address);
-				 return new_address;
+				 return new_addressss;
 			 }
 			 else{
 				 return virtual_address;
