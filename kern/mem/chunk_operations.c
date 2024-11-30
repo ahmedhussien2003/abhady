@@ -122,7 +122,6 @@ uint32 calculate_required_frames(uint32* page_directory, uint32 sva, uint32 size
 //=====================================
 void* sys_sbrk(int numOfPages)
 {
-	//TODO: [PROJECT'24.MS2 - #11] [3] USER HEAP - sys_sbrk
 	/* numOfPages > 0: move the segment break of the current user program to increase the size of its heap
 	 * 				by the given number of pages. You should allocate NOTHING,
 	 * 				and returns the address of the previous break (i.e. the beginning of newly mapped memory).
@@ -136,6 +135,12 @@ void* sys_sbrk(int numOfPages)
 	 * 		be that sys_sbrk returns (void*) -1 and that the segment break and the process heap are unaffected.
 	 * 		You might have to undo any operations you have done so far in this case.
 	 */
+
+	//TODO: [PROJECT'24.MS2 - #11] [3] USER HEAP - sys_sbrk
+	/*====================================*/
+	/*Remove this line before start coding*/
+//	return (void*)-1 ;
+	/*====================================*/
 	struct Env* env = get_cpu_proc(); //the current running Environment to adjust its break limit
 
 	if(numOfPages == 0){
@@ -156,6 +161,7 @@ void* sys_sbrk(int numOfPages)
 //	    initialize_dynamic_allocator((uint32)env->uheap_start, (uint32)numOfPages * PAGE_SIZE);
 //	}
 	return (void*)old_uheap_break;
+
 }
 
 //=====================================
@@ -171,7 +177,33 @@ void allocate_user_mem(struct Env* e, uint32 virtual_address, uint32 size)
 
 	//TODO: [PROJECT'24.MS2 - #13] [3] USER HEAP [KERNEL SIDE] - allocate_user_mem()
 	// Write your code here, remove the panic and write your code
-	panic("allocate_user_mem() is not implemented yet...!!");
+	//panic("allocate_user_mem() is not implemented yet...!!");
+
+	 uint32 Num_of_pages = ROUNDUP(size, PAGE_SIZE) / PAGE_SIZE; // Round up to the next page
+//	 cprintf("----------------(1 allocate_user_mem)------------------\n");
+
+
+	 for (uint32 i = 0; i < Num_of_pages; i++) {
+//		 cprintf("----------------(2 allocate_user_mem)------------------\n");
+
+
+		 uint32 current_virtual_address = virtual_address + (i * PAGE_SIZE);
+		 uint32 *ptr_page_table;
+
+		 // Check if the page table exists for the current virtual address
+		 int page_exist = get_page_table(e->env_page_directory, current_virtual_address, &ptr_page_table);
+
+		 // If the page table does not exist, create it
+		 if (page_exist == TABLE_NOT_EXIST) {
+			 ptr_page_table = create_page_table(e->env_page_directory, current_virtual_address);
+		 }
+
+		 // Set up the page table entry (PTE)
+		 pt_set_page_permissions(e->env_page_directory , current_virtual_address , PERM_MARKED ,0);
+	 }
+//	 cprintf("----------------(3 allocate_user_mem)------------------\n");
+
+		return;
 }
 
 //=====================================
@@ -187,10 +219,23 @@ void free_user_mem(struct Env* e, uint32 virtual_address, uint32 size)
 
 	//TODO: [PROJECT'24.MS2 - #15] [3] USER HEAP [KERNEL SIDE] - free_user_mem
 	// Write your code here, remove the panic and write your code
-	panic("free_user_mem() is not implemented yet...!!");
+	//panic("free_user_mem() is not implemented yet...!!");
 
 
 	//TODO: [PROJECT'24.MS2 - BONUS#3] [3] USER HEAP [KERNEL SIDE] - O(1) free_user_mem
+
+	for(int i=virtual_address;i<virtual_address+size;i+=PAGE_SIZE)
+	{
+		//remove marking from this page
+		pt_set_page_permissions(e->env_page_directory,i,0,PERM_MARKED);
+		//remove this pages from pf
+		pf_remove_env_page(e,i);
+
+
+		//if the element exist on ws remove it
+		env_page_ws_invalidate(e,i);
+
+	}
 }
 
 //=====================================

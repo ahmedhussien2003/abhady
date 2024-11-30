@@ -271,7 +271,7 @@ void kfree(void* virtual_address)
 	//you need to get the size of the given allocation using its address
 	//refer to the project presentation and documentation for details
 
-	if( ((uint32)virtual_address < kheap_break) && ((uint32)virtual_address >kheap_start) ){
+	if( ((uint32)virtual_address < kheap_break) && ((uint32)virtual_address >= kheap_start) ){
 
 		free_block(virtual_address);
 	 }

@@ -16,5 +16,12 @@ void* sget(int32 ownerEnvID, char *sharedVarName);
 void free(void* virtual_address);
 void sfree(void* virtual_address);
 void *realloc(void *virtual_address, uint32 new_size);
+void showPagesStatusArr();
+
+struct UserHeapPageElement
+{
+	bool isAllocatePage;
+	int numOfAllocatePages;
+};
 
 #endif

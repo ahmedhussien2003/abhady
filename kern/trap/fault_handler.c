@@ -152,23 +152,28 @@ void fault_handler(struct Trapframe *tf)
 		//(e.g. pointing to unmarked user heap page, kernel or wrong access rights),
 		//your code is here
 
-uint32 page_permissions = pt_get_page_permissions(faulted_env->env_page_directory,fault_va);
+			uint32 page_permissions = pt_get_page_permissions(faulted_env->env_page_directory,fault_va);
 
-		if((page_permissions & PERM_MARKED) != PERM_MARKED){
-	      env_exit();
-		}
+			if((page_permissions & PERM_MARKED) != PERM_MARKED){
+				cprintf("------------(1)-----------\n");
 
-//        cprintf("------------(2)-----------\n");
+				env_exit();
+			}
 
-		if(fault_va >= USER_LIMIT){
-		  env_exit();
-		}
 
-//        cprintf("------------(3)-----------\n");
+			if(fault_va >= USER_LIMIT){
+				cprintf("------------(2)-----------\n");
 
-	  if((page_permissions & PERM_WRITEABLE) == PERM_WRITEABLE){
-		env_exit();
-	  }
+				env_exit();
+			}
+
+
+			if((page_permissions & PERM_WRITEABLE) == PERM_WRITEABLE){
+				cprintf("------------(3)-----------\n");
+
+				env_exit();
+			}
+//			cprintf("------------(4)-----------\n");
 
 			/*============================================================================================*/
 		}
@@ -269,7 +274,7 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 //		   cprintf("----------------(5)--------------------\n");
 		   int ret_Foutlt = pf_read_env_page(faulted_env, (void *)fault_va);
 		   if (ret_Foutlt == E_PAGE_NOT_EXIST_IN_PF){
-				if (!((fault_va < USER_HEAP_MAX && fault_va > USER_HEAP_START)||(fault_va > USTACKBOTTOM && fault_va < USTACKTOP ) )){
+				if (!((fault_va < USER_HEAP_MAX && fault_va >= USER_HEAP_START)||(fault_va >= USTACKBOTTOM && fault_va < USTACKTOP ) )){
 				   env_exit();
 			   }
 		   }

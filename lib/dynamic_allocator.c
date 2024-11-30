@@ -184,9 +184,9 @@ void *alloc_block_FF(uint32 size)
 		uint32 blk_size = get_block_size(blk);
 
 		if ((blk_size >= total_size_with_H_F) && is_free_block(blk)) {
+		    uint32 remaining_size = blk_size-total_size_with_H_F;
 
-			if (blk_size > total_size_with_H_F + 16) {
-			    uint32 remaining_size = blk_size-total_size_with_H_F;
+			if (remaining_size >= 16) {
 
 			    struct BlockElement* new_block = (struct BlockElement*)((char*)blk + total_size_with_H_F);
 			    set_block_data(new_block, remaining_size, 0);
