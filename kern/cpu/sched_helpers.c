@@ -275,11 +275,14 @@ void sched_new_env(struct Env* e)
 //=================================================
 void sched_run_env(uint32 envId)
 {
+//	cprintf("----------------(1 . 0 sched_run_env)--------------\n");
+
 	  //cprintf("\n[SCHED_RUN_ENV] acquire: lock status before acquire = %d\n", qlock.locked);
 	acquire_spinlock(&(ProcessQueues.qlock)); 	//CS on Qs
 	struct Env* ptr_env=NULL;
 	LIST_FOREACH(ptr_env, &ProcessQueues.env_new_queue)
 	{
+//		cprintf("----------------(1 . 0 sched_run_env)--------------\n");
 		if(ptr_env->env_id == envId)
 		{
 			sched_remove_new(ptr_env);
@@ -288,18 +291,26 @@ void sched_run_env(uint32 envId)
 			/*2015*///if scheduler not run yet, then invoke it!
 			if (mycpu()->scheduler_status == SCH_STOPPED)
 			{
+//				cprintf("----------------(2 . 0 sched_run_env)--------------\n");
+
 				release_spinlock(&(ProcessQueues.qlock)); 	//CS on Qs
 				  //cprintf("\n[SCHED_RUN_ENV] release#1: lock status after = %d\n", qlock.locked);
 				fos_scheduler();
 			}
 			else
 			{
+//				cprintf("----------------(3 . 0 sched_run_env)--------------\n");
+
 				//can be invoked from a running environment via sys_run_env(), so just release the lock and resume
 			}
 			break;
 		}
 	}
+//	cprintf("----------------(4 . 0 sched_run_env)--------------\n");
+
 	release_spinlock(&(ProcessQueues.qlock)); 	//CS on Qs
+//	cprintf("----------------(5 . 0 sched_run_env)--------------\n");
+
 	  //cprintf("\n[SCHED_RUN_ENV] release#2: lock status after = %d\n", qlock.locked);
 }
 
