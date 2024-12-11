@@ -879,8 +879,8 @@ void* create_user_kern_stack(uint32* ptr_user_page_directory)
 	 {
 	  panic("no space to allocate");
 	 }
-	 unmap_frame(ptr_user_page_directory,(uint32)stack);
-
+//	 unmap_frame(ptr_user_page_directory,(uint32)stack);
+	 pt_set_page_permissions(ptr_user_page_directory,(uint32)stack,0,PERM_PRESENT);
 	 return ((void *)stack);
 
 //    for(uint32 i = ((uint32)USTACKTOP - KERNEL_STACK_SIZE ) ; i < ((uint32)USTACKTOP - PAGE_SIZE); i += PAGE_SIZE){
