@@ -154,12 +154,14 @@ void fault_handler(struct Trapframe *tf)
 
 			uint32 page_permissions = pt_get_page_permissions(faulted_env->env_page_directory,fault_va);
 
-			if((page_permissions & PERM_MARKED) != PERM_MARKED){
-				cprintf("------------(1 fault_handler)-----------\n");
+//			cprintf("fault_va = %x \n",fault_va);
+			if(fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX){
+				if((page_permissions & PERM_MARKED) != PERM_MARKED){
+					cprintf("------------(1 fault_handler)-----------\n");
 
-				env_exit();
+					env_exit();
+				}
 			}
-
 
 			if(fault_va >= USER_LIMIT){
 				cprintf("------------(2 fault_handler)-----------\n");
@@ -167,12 +169,13 @@ void fault_handler(struct Trapframe *tf)
 				env_exit();
 			}
 
-
-			if((page_permissions & PERM_WRITEABLE) == PERM_WRITEABLE){
+			if(((page_permissions & PERM_WRITEABLE) != PERM_WRITEABLE)&&((page_permissions & PERM_PRESENT) == PERM_PRESENT)){
 				cprintf("------------(3 fault_handler)-----------\n");
 
 				env_exit();
 			}
+
+
 //			cprintf("------------(4)-----------\n");
 
 			/*============================================================================================*/
