@@ -312,3 +312,19 @@ void sys_allocate_user_mem(uint32 virtual_address, uint32 size)
 	syscall(SYS_ALLOCATE_USER_MEM, virtual_address, size, 0, 0, 0);
 	return;
 }
+void sys_kwait_sem(struct semaphore sem){
+	syscall(SYS_kwait_sem,(int )&sem, 0, 0, 0, 0);
+		return;
+}
+void sys_ksignal_sem(struct semaphore sem){
+	syscall(SYS_ksignal_sem,(int )&sem, 0, 0, 0, 0);
+		return;
+}
+
+void sys_init_queue(struct Env_Queue* queue)
+{
+
+	syscall(SYS_init_queue,(uint32) queue,0,0,0,0);
+	return;
+
+}
