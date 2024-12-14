@@ -48,6 +48,9 @@ enum
 	SYS_check_WS_list,
 	SYS_utilities,
 	/*2024*/
+	SYS_kwait_sem,
+	SYS_ksignal_sem,
+	SYS_init_queue,
 	//TODO: [PROJECT'24.MS1 - #02] [2] SYSTEM CALLS - Add suitable code here
 	SYS_SBRK,
 	SYS_FREE_USER_MEM,
