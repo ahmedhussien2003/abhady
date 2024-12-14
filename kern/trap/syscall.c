@@ -379,7 +379,58 @@ void sys_set_uheap_strategy(uint32 heapStrategy)
 /* SEMAPHORES SYSTEM CALLS */
 /*******************************/
 //[PROJECT'24.MS3] ADD SUITABLE CODE HERE
+void sys_kwait_sem(struct semaphore sem){
+ 	 //while(xchg(&(sem.semdata->lock),1)!=0);
+	acquire_spinlock((struct spinlock *)&sem.semdata->lock);
+	 //pushcli();
+        sem.semdata->count--;
 
+	if (sem.semdata->count < 0) {
+ 				 acquire_spinlock(&ProcessQueues.qlock);
+			     struct Env* get_cpu_proc();
+				 enqueue(&(sem.semdata->queue),get_cpu_proc());
+			 	 release_spinlock((struct spinlock *)&sem.semdata->lock);
+				 get_cpu_proc()->env_status =ENV_BLOCKED;
+				// sem.semdata->lock=0;
+ 			//popcli();
+			 sched();
+			 release_spinlock(&ProcessQueues.qlock);
+				//while(xchg(&(sem->semdata->lock),1)!=0);
+			//acquire_spinlock((struct spinlock *)&sem.semdata->lock);
+		}
+	 else{
+			//sem.semdata->lock=0;
+	 			release_spinlock((struct spinlock *)&sem.semdata->lock);
+                //popcli();
+	 }
+ }
+void  sys_ksignal_sem(struct semaphore sem){
+    //cprintf("count start signal = %d\n",sem->semdata->count);
+	//while(xchg(&(sem.semdata->lock),1)!=0);
+	acquire_spinlock((struct spinlock *)&sem.semdata->lock);
+	 //pushcli();
+	  sem.semdata->count++;
+	 if (sem.semdata->count <= 0) {
+	       // sem->semdata->count++;
+			    //cprintf("count after increment = %d\n",sem->semdata->count);
+				 acquire_spinlock(&ProcessQueues.qlock);
+				struct Env *next =dequeue(&sem.semdata->queue);
+				if(next!=NULL){
+					sched_insert_ready(next);
+				}
+				release_spinlock(&ProcessQueues.qlock);
+			}
+
+			//sem.semdata->lock=0;
+
+			release_spinlock((struct spinlock *)&sem.semdata->lock);
+			//popcli();
+}
+
+
+void sys_init_queue(struct Env_Queue* queue){
+	return init_queue(queue);
+}
 
 /*******************************/
 /* SHARED MEMORY SYSTEM CALLS */
@@ -714,6 +765,21 @@ uint32 syscall(uint32 syscallno, uint32 a1, uint32 a2, uint32 a3, uint32 a4, uin
 	case SYS_utilities:
 		sys_utilities((char*)a1, (int)a2);
 		return 0;
+	case SYS_kwait_sem:
+		sys_kwait_sem(*(struct semaphore *)a1);
+		return 0;
+		break;
+	case SYS_ksignal_sem:
+		sys_ksignal_sem(*(struct semaphore *)a1);
+		return 0;
+		break;
+
+	case SYS_init_queue:
+	
+		sys_init_queue((struct Env_Queue*)a1);
+		return 0;
+		break;
+
 
 	case NSYSCALLS:
 		return 	-E_INVAL;
