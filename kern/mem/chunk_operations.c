@@ -236,6 +236,20 @@ void free_user_mem(struct Env* e, uint32 virtual_address, uint32 size)
 		env_page_ws_invalidate(e,i);
 
 	}
+	//get the first element of the workingset
+	struct WorkingSetElement *firstElement=LIST_FIRST(&e->page_WS_list);
+	//retreive on the workingset elements to make the correct sort
+	while(5){
+		//break on the case of equality with last element
+		if(firstElement==e->page_last_WS_element)
+			break;
+		//put the element on the tail
+		LIST_INSERT_TAIL(&e->page_WS_list,firstElement);
+		//remove the element from its place
+		LIST_REMOVE(&e->page_WS_list,firstElement);
+		//get the next element of the current element
+		firstElement=LIST_NEXT(firstElement);
+	}
 }
 
 //=====================================
