@@ -503,59 +503,48 @@ void print_list(struct Command_LIST *list) {
 
 int process_command(int number_of_arguments, char** arguments)
 {
-	//TODO: [PROJECT'24.MS1 - #01] [1] PLAY WITH CODE! - process_command
+    int i = 0;
+    if (number_of_arguments == 0) {
+        return 0;
+    }
 
+    LIST_INIT(&foundCommands);
 
-	int i = 0;
+    for (i = 0; i < NUM_OF_COMMANDS; i++) {
+        if (strcmp(arguments[0], commands[i].name) == 0) {
+            if (commands[i].num_of_args == -1) {
+                if ((number_of_arguments - 1) >= 1) {
+                    LIST_INIT(&foundCommands);
+                    return i;
+                } else {
 
-	if (number_of_arguments == 0)
-	// Early return when no arguments
-		return 0;
+   				LIST_INSERT_TAIL(&foundCommands, &commands[i]);
 
-	 //makes foundCommands an empty list
-	 LIST_INIT(&foundCommands);
+   				return CMD_INV_NUM_ARGS;
+                }
+             }
 
-	for (int i = 0; i < NUM_OF_COMMANDS; i++)
-	{
-		if (strcmp(arguments[0], commands[i].name) == 0)
-		 {
-			// Command found with the correct num_of_args
-			if (commands[i].num_of_args == -1 || (number_of_arguments - 1) == commands[i].num_of_args)
-			{
+        else if ((number_of_arguments - 1) == commands[i].num_of_args) {
+            LIST_INIT(&foundCommands);
+            return i;
+        }
 
-				//empty list
-				 LIST_INIT(&foundCommands);
+        else  {
+            LIST_INSERT_TAIL(&foundCommands, &commands[i]);
+            return CMD_INV_NUM_ARGS;
+        }
+      }
+   }
 
-			     return i;
-		     }
-			// Invalid number of arguments
-			else{
-				 // Insert command_name into foundCommands list for invalid number of args
-				LIST_INSERT_TAIL(&foundCommands, &commands[i]);
-			   // cprintf("invalid number of args\n");
-				return CMD_INV_NUM_ARGS;
-			}
-	    }
-	 }
-	 // check for subsequence matches
-	    for (i = NUM_OF_COMMANDS -1 ; i >0 ; i--) {
-	        if (is_subseq_of_valid_cmd(arguments[0], commands[i].name)) {
+    for (i = NUM_OF_COMMANDS - 1; i >= 0; i--) {
+        if (is_subseq_of_valid_cmd(arguments[0], commands[i].name)) {
+            LIST_INSERT_TAIL(&foundCommands, &commands[i]);
+        }
+    }
 
-	            // Subsequence match found: insert into the list
-	            LIST_INSERT_TAIL(&foundCommands, &commands[i]);
-	        }
-	    }
-
-	    // If the list has subsequence matches>>print & return
-	    if(!LIST_EMPTY(&foundCommands)) {
-	    // cprintf("Subsequence match found. List contents:\n");
-
-	    	//print the list
-	        print_list(&foundCommands);
-	        return CMD_MATCHED;
-	    }
-
-    // invalid command
-  
-	return CMD_INVALID;
+    if (!LIST_EMPTY(&foundCommands)) {
+        print_list(&foundCommands);
+        return CMD_MATCHED;
+    }
+    return CMD_INVALID;
 }
