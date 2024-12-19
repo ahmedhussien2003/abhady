@@ -16,13 +16,12 @@ int indexPage(void * VAPage){
 
 void initializeFreeHeapArr() {
 //	cprintf("NUM_OF_KHEAP_PAGES = %d      num of real bages= %d \n",NUM_OF_KHEAP_PAGES,(KERNEL_HEAP_MAX - kheap_limit - PAGE_SIZE)/ PAGE_SIZE);
-    for (uint32 i = 0; i < NUM_OF_KHEAP_PAGES; i++) {
+	for (uint32 i = 0; i < NUM_OF_KHEAP_PAGES; i++) {
         freeHeapArr[i].freePage = 1;
         freeHeapArr[i].numOfNextFreePages = ((KERNEL_HEAP_MAX - kheap_limit - PAGE_SIZE)/ PAGE_SIZE) - i;
         freeHeapArr[i].numOfAllocatePages = 0;
 
     }
-
 }
 
 
@@ -113,6 +112,9 @@ int initialize_kheap_dynamic_allocator(uint32 daStart, uint32 initSizeToAllocate
     // Initialize dynamic allocator for the kernel heap
     initialize_dynamic_allocator(kheap_start, kheap_break - kheap_start);
 
+    // Initialize kernal loak
+	init_spinlock(&kernLock, "Kernal lock");
+
     // Initialize FreeHeapArray
     initializeFreeHeapArr();
 
@@ -190,7 +192,10 @@ void* kmalloc(unsigned int size)
 
 
 	// use "isKHeapPlacementStrategyFIRSTFIT() ..." functions to check the current strategy
-	 if (size == 0) {
+	 acquire_spinlock(&kernLock);
+
+	if (size == 0) {
+		 release_spinlock(&kernLock);
 		 return NULL; // Cannot allocate zero bytes
 	    }
 
@@ -205,7 +210,7 @@ void* kmalloc(unsigned int size)
 		 else if(isKHeapPlacementStrategyBESTFIT()){
 		     addr = alloc_block(size, DA_BF);
 		 }
-
+		 release_spinlock(&kernLock);
 	     return addr;
 	 }
 	 else{
@@ -216,20 +221,21 @@ void* kmalloc(unsigned int size)
 
 	    	 pageNumber = findFreePages(num_pages);
 		     if(pageNumber == -1){
+		    	 release_spinlock(&kernLock);
 		    	 return NULL; // not found space
 		     }
-
 		     uint32 * ptr_page_tablee;
 		     for ( unsigned int i = pageNumber ; i < pageNumber+num_pages ; i++) {
 	 			//[1] Check if the page exists or not?
-	 		    struct FrameInfo* ptr_frame_infoo = get_frame_info(ptr_page_directory,VAPage(i), &ptr_page_tablee);
+
+		    	 struct FrameInfo* ptr_frame_infoo = get_frame_info(ptr_page_directory,VAPage(i), &ptr_page_tablee);
 
 	 		    if (ptr_frame_infoo == NULL){//not mapped
-
 	 		        //[2] Allocate new frame
 	 		       	int retur = allocate_frame(&ptr_frame_infoo);
 	 		       	if (retur == E_NO_MEM)
 	 		       	{
+	 		       		release_spinlock(&kernLock);
 	 		       		return NULL; // Failed to allocate a frame
 	 		       	}
 	 		        //[3] Map the given i to the allocated frame
@@ -238,26 +244,29 @@ void* kmalloc(unsigned int size)
 	 		       	{
 	 		       		//free the allocated frame
 	 		       		free_frame(ptr_frame_infoo) ;
+	 		       		release_spinlock(&kernLock);
 	 		       		return NULL; // Failed to allocate a frame
 	 		        }
 	 		       	int va = VAPage(i) ;
 	 	        	ptr_frame_infoo->virtualAddress = va & 0xFFFFF000;
 
 	 		    }
-	 		   freeHeapArr[i].freePage=0;
-	 		   freeHeapArr[i].numOfNextFreePages=0;
-	 		   if(i == pageNumber){
-		 		   freeHeapArr[i].numOfAllocatePages = num_pages;
-	 		   }
-	 		   else{
-		 		   freeHeapArr[i].numOfAllocatePages=-1;
-	 		   }
+	 		    freeHeapArr[i].freePage=0;
+	 		    freeHeapArr[i].numOfNextFreePages=0;
+	 		    if(i == pageNumber){
+	 		    	freeHeapArr[i].numOfAllocatePages = num_pages;
+	 		    }
+	 		    else{
+	 		    	freeHeapArr[i].numOfAllocatePages=-1;
+	 		    }
 	 		}
 	 	 }
 	    }
 
 
 //	 showFreeHeapArr();
+	release_spinlock(&kernLock);
+
 	return (void *)VAPage(pageNumber);
 
 }
@@ -272,7 +281,6 @@ void kfree(void* virtual_address)
 	//refer to the project presentation and documentation for details
 
 	if( ((uint32)virtual_address < kheap_break) && ((uint32)virtual_address >= kheap_start) ){
-
 		free_block(virtual_address);
 	 }
 	 else if( ((uint32)virtual_address >= (kheap_limit + PAGE_SIZE)) && ((uint32)virtual_address <= KERNEL_HEAP_MAX)){
@@ -283,7 +291,6 @@ void kfree(void* virtual_address)
 		 if(numofpages == -1){
 			  panic("this address not allocated from here");
 		 }
-
 		 uint32 *ptr_page_tablee;
 		 for(int i = start_vs ; i < start_vs + numofpages ; i++){
 
@@ -292,7 +299,6 @@ void kfree(void* virtual_address)
 	        	 unmap_frame(ptr_page_directory,VAPage(i));
 //	        	 free_frame(ptr_frame_infoo);
 	        	 ptr_frame_infoo->virtualAddress = 0;
-
 		         freeHeapArr[i].freePage=1;
 		         freeHeapArr[i].numOfAllocatePages=0;
 
@@ -304,8 +310,9 @@ void kfree(void* virtual_address)
 		         }
 	         }
 		 }
+
 //		 cprintf("num of free pages[final] = %d     num of free pages[start] = %d\n",freeHeapArr[start_vs+numofpages-1].numOfNextFreePages,freeHeapArr[start_vs].numOfNextFreePages);
-    	 if(freeHeapArr[start_vs-1].freePage){
+		 if(freeHeapArr[start_vs-1].freePage){
     			int j=0;
     			while(freeHeapArr[start_vs-j-1].freePage){
     				freeHeapArr[start_vs-j-1].numOfNextFreePages += freeHeapArr[start_vs].numOfNextFreePages;

@@ -61,7 +61,8 @@ struct HeapPageElement
 //	LIST_ENTRY(HeapPageElement) prev_next_info;	/* linked list links */
 };// __attribute__((packed))
 
-
+struct spinlock kernLock;
+//struct spinlock kernLockBloak;
 
 //LIST_HEAD(HeapPage_LIST, HeapPageElement);
 //struct HeapPage_LIST freeHeapList ;
