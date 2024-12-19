@@ -93,6 +93,7 @@ struct Share* create_share(int32 ownerID, char* shareName, uint32 size, uint8 is
 	//COMMENT THE FOLLOWING LINE BEFORE START CODING
 	//panic("create_share is not implemented yet");
 	//Your Code is Here...
+	ownerID &= (0x7FFFFFFF);
 
 	//cprintf("before struct " );
 	struct Share* new_shareobj=(struct Share*)kmalloc(sizeof(struct Share));
@@ -103,8 +104,6 @@ struct Share* create_share(int32 ownerID, char* shareName, uint32 size, uint8 is
 		        return NULL;
 	}
 
-	new_shareobj->ownerID=ownerID;
-
 	//cprintf("undo  " );
 	strcpy(new_shareobj->name, shareName);
 	new_shareobj->size=size;
@@ -112,7 +111,7 @@ struct Share* create_share(int32 ownerID, char* shareName, uint32 size, uint8 is
 	new_shareobj->references=1;
 	//cprintf("undo  " );
 	//new_shareobj->ID = (new_shareobj->ID & 0x7FFFFFFF);
-	new_shareobj->ID = ((int)new_shareobj  & 0x7FFFFFFF);
+	new_shareobj->ID = ownerID;
 	//cprintf("access  " );
 	new_shareobj->framesStorage=create_frames_storage(fixedsize /PAGE_SIZE);
 
@@ -138,11 +137,12 @@ struct Share* get_share(int32 ownerID, char* name)
 //	//COMMENT THE FOLLOWING LINE BEFORE START CODING
 //	panic("get_share is not implemented yet");
 //	//Your Code is Here...
+	ownerID &= (0x7FFFFFFF);
 	struct Share* it = NULL;
 	  acquire_spinlock(&AllShares.shareslock);
 	  LIST_FOREACH(it, &AllShares.shares_list)
 	  {
-		if (it->ownerID == ownerID && strcmp(it->name, name) == 0) {
+		if (it->ID == ownerID && strcmp(it->name, name) == 0) {
 			 break;
 		}
 
@@ -165,18 +165,19 @@ int createSharedObject(int32 ownerID, char* shareName, uint32 size, uint8 isWrit
 	//panic("createSharedObject is not implemented yet");
 	//Your Code is Here...
 	struct Env* myenv = get_cpu_proc(); //The calling environment
+	ownerID &= (0x7FFFFFFF);
 
 	size = ROUNDUP(size,PAGE_SIZE);
 //	cprintf("0\n");
 	 if (get_share(ownerID,shareName) != NULL) {
 //		 cprintf("1\n");
-		        return E_SHARED_MEM_EXISTS;
+		 	 return E_SHARED_MEM_EXISTS;
 		 }
 //	 cprintf("2\n");
 	 struct Share* new_shared_object = create_share(ownerID, shareName, size, isWritable);
 	 if (new_shared_object== NULL) {
 //		 cprintf("3\n");
-	          return E_NO_SHARE;
+		 return E_NO_SHARE;
 	 }
 
 
@@ -223,7 +224,8 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 	//COMMENT THE FOLLOWING LINE BEFORE START CODING
 	//panic("getSharedObject is not implemented yet");
 	//Your Code is Here...
-
+	ownerID &= (0x7FFFFFFF);
+	acquire_spinlock(&(AllShares.shareslock));
 	struct Env* myenv = get_cpu_proc(); //The calling environment
 //    if (virtual_address == NULL || (uint32)virtual_address % PAGE_SIZE != 0)
 //        {
@@ -236,7 +238,7 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 
 	if (shared_ob == NULL)
 	{
-		release_spinlock(&AllShares.shareslock);
+		release_spinlock(&(AllShares.shareslock));
 		return E_SHARED_MEM_NOT_EXISTS;
 	}
 
@@ -246,7 +248,8 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 
 	if (shared_ob->framesStorage == NULL || numFrames == 0)
 	   {
-		   return E_SHARED_MEM_NOT_EXISTS;
+		release_spinlock(&(AllShares.shareslock));
+		return E_SHARED_MEM_NOT_EXISTS;
 	   }
 //	cprintf("----------------(2)----------------\n");
 
@@ -256,7 +259,8 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 		struct FrameInfo* frame = shared_ob->framesStorage[i];
 
 		if (frame == NULL) {
-			 return E_SHARED_MEM_NOT_EXISTS;
+			release_spinlock(&(AllShares.shareslock));
+			return E_SHARED_MEM_NOT_EXISTS;
 		}
 		int perm = PERM_USER;
 		if (shared_ob->isWritable) {
@@ -265,6 +269,7 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 
 		int res = map_frame(myenv->env_page_directory, frame,  (uint32)virtual_address + (i*PAGE_SIZE), perm);
 		if (res != 0) {
+			release_spinlock(&(AllShares.shareslock));
 			return E_SHARED_MEM_NOT_EXISTS;
 		}
 	  }
@@ -272,8 +277,8 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 
 	shared_ob->references++;
 //	cprintf("----------------(5)----------------\n");
-
-	return shared_ob->ID & 0x7FFFFFFF;
+	release_spinlock(&(AllShares.shareslock));
+	return shared_ob->ID;
 }
 
 //==================================================================================//
