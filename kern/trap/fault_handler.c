@@ -278,7 +278,9 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 		   int ret_Foutlt = pf_read_env_page(faulted_env, (void *)fault_va);
 		   if (ret_Foutlt == E_PAGE_NOT_EXIST_IN_PF){
 				if (!((fault_va < USER_HEAP_MAX && fault_va >= USER_HEAP_START)||(fault_va >= USTACKBOTTOM && fault_va < USTACKTOP ) )){
-				   env_exit();
+					cprintf("----------------(table_fault_handler)--------------------\n");
+//					print_trapframe(faulted_env->env_tf);
+					env_exit();
 			   }
 		   }
 		  LIST_INSERT_TAIL(&(faulted_env->page_WS_list) ,objws );
