@@ -79,6 +79,7 @@ struct Command commands[] =
 		//********************************//
 		{ "rub", "reads block of bytes from specific location in given environment" ,command_readuserblock, 3},
 		//TODO: [PROJECT'24.MS3 - #07] [3] PRIORITY RR Scheduler - initialize command
+		{ "schedPRIRR", "Initialize Priority RR Scheduler with <numOfPriority> <quantum> <starvThresh>" ,command_schedPRIRR, 3},
 
 		//**************************************//
 		/* COMMANDS WITH AT LEAST ONE ARGUMENT */
@@ -354,6 +355,30 @@ int command_meminfo(int number_of_arguments, char **arguments)
 	cprintf("Num of calls for kheap_virtual_address [in last run] = %d\n", numOfKheapVACalls);
 
 	return 0;
+}
+
+int command_schedPRIRR(int argc, char** argv) {
+    if (argc != 4) {
+        cprintf("Usage: schedPRIRR <numOfPriority> <quantum> <starvThresh>\n");
+        return 0;
+    }
+
+    // Parse arguments
+    int numOfPriority = strtol(argv[1], NULL, 10);
+    int quantum = strtol(argv[2], NULL, 10);
+    int starvThresh = strtol(argv[3], NULL, 10);
+
+    if (numOfPriority <= 0 || quantum <= 0 || starvThresh <= 0) {
+        cprintf("Error: All arguments must be positive integers.\n");
+        return 0;
+    }
+
+    // Initialize Priority RR Scheduler
+    sched_init_PRIRR(numOfPriority, quantum, starvThresh);
+
+    cprintf("Priority RR Scheduler initialized with %d priorities, %d ms quantum, and starvation threshold of %d.\n",
+            numOfPriority, quantum, starvThresh);
+    return 0;
 }
 
 //2020

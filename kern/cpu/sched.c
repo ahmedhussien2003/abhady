@@ -249,8 +249,25 @@ void sched_init_PRIRR(uint8 numOfPriorities, uint8 quantum, uint32 starvThresh)
 	//TODO: [PROJECT'24.MS3 - #07] [3] PRIORITY RR Scheduler - sched_init_PRIRR
 	//Your code is here
 	//Comment the following line
-	panic("Not implemented yet");
+//	panic("Not implemented yet");
+	acquire_spinlock(&ProcessQueues.qlock);
 
+	sched_set_starv_thresh(starvThresh);
+	num_of_ready_queues = numOfPriorities;
+
+
+	kfree(quantums);
+	quantums = kmalloc(sizeof(uint8));
+	quantums[0]=quantum;
+	kclock_set_quantum(quantums[0]);
+
+	kfree(ProcessQueues.env_ready_queues);
+	ProcessQueues.env_ready_queues = kmalloc(sizeof(struct Env_Queue) * num_of_ready_queues);
+
+	for(int i=0 ; i < num_of_ready_queues ; i++){
+		init_queue(&ProcessQueues.env_ready_queues[i]);
+	}
+	release_spinlock(&ProcessQueues.qlock);
 
 
 
@@ -350,7 +367,37 @@ struct Env* fos_scheduler_PRIRR()
 	//TODO: [PROJECT'24.MS3 - #08] [3] PRIORITY RR Scheduler - fos_scheduler_PRIRR
 	//Your code is here
 	//Comment the following line
-	panic("Not implemented yet");
+//	panic("Not implemented yet");
+	struct Env* selected_env = NULL;
+	struct Env* env = get_cpu_proc();
+
+	// If there's a current process, place it back in the ready queue
+	if (env != NULL) {
+		sched_insert_ready(env); // Insert back into appropriate queue
+	}
+
+	// Loop through priority queues to find the highest-priority non-empty queue
+	for (int i = 0; i < num_of_ready_queues; i++) {
+		if (!queue_size(&ProcessQueues.env_ready_queues[i])==0) {
+			selected_env = dequeue(&ProcessQueues.env_ready_queues[i]); // Dequeue next process
+			break;
+		}
+	}
+
+
+	// Update the quantum for the CPU
+	kclock_set_quantum(quantums[0]);
+
+
+	// If no process is found, return NULL (system idle)
+	if (selected_env == NULL) {
+		return NULL;
+	}
+
+
+	// Return the selected environment
+	return selected_env;
+
 }
 
 //========================================
@@ -364,7 +411,23 @@ void clock_interrupt_handler(struct Trapframe* tf)
 		//TODO: [PROJECT'24.MS3 - #09] [3] PRIORITY RR Scheduler - clock_interrupt_handler
 		//Your code is here
 		//Comment the following line
-		panic("Not implemented yet");
+//		panic("Not implemented yet");
+		acquire_spinlock(&ProcessQueues.qlock);
+
+		if(ticks > starvation_threshold){
+	        // Handle starvation: Promote processes that exceed the starvation threshold
+	        for (int i = 1; i < num_of_ready_queues ; i++) {
+	            struct Env_Queue* queue = &ProcessQueues.env_ready_queues[i];
+	            for(int j=0 ; j<queue_size(queue);j++) {
+		            struct Env* env = dequeue(queue);
+					env->priority--;         // Promote to the next higher priority
+					sched_insert_ready(env); // Insert into the appropriate queue
+//	                env = dequeue(queue); // Move to the next process in the queue
+	            }
+	        }
+	        ticks = 0;
+		}
+		release_spinlock(&ProcessQueues.qlock);
 	}
 
 

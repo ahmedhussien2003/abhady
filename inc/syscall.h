@@ -56,7 +56,8 @@ enum
 	SYS_FREE_USER_MEM,
 	SYS_ALLOCATE_USER_MEM,
 	//=====================================================================
-	NSYSCALLS
+	NSYSCALLS,
+	SYS_env_set_priority
 };
 
 #endif /* !FOS_INC_SYSCALL_H */

@@ -157,20 +157,20 @@ void fault_handler(struct Trapframe *tf)
 //			cprintf("fault_va = %x \n",fault_va);
 			if(fault_va >= USER_HEAP_START && fault_va < USER_HEAP_MAX){
 				if((page_permissions & PERM_MARKED) != PERM_MARKED){
-					//cprintf("------------(1 fault_handler)-----------\n");
+					cprintf("------------(1 fault_handler)-----------\n");
 
 					env_exit();
 				}
 			}
 
 			if(fault_va >= USER_LIMIT){
-				//cprintf("------------(2 fault_handler)-----------\n");
+				cprintf("------------(2 fault_handler)-----------\n");
 
 				env_exit();
 			}
 
 			if(((page_permissions & PERM_WRITEABLE) != PERM_WRITEABLE)&&((page_permissions & PERM_PRESENT) == PERM_PRESENT)){
-				//cprintf("------------(3 fault_handler)-----------\n");
+				cprintf("------------(3 fault_handler)-----------\n");
 
 				env_exit();
 			}
@@ -308,135 +308,135 @@ void page_fault_handler(struct Env * faulted_env, uint32 fault_va)
 
 		struct WorkingSetElement * start_search = faulted_env->page_last_WS_element;
 
-						while(1)
+		while(1)
+		{
+			int Perms = pt_get_page_permissions(faulted_env->env_page_directory, start_search->virtual_address);
+
+			if(((Perms & PERM_USED) != 0))
+			{
+				//cprintf("PERM_USED\n");
+				start_search->sweeps_counter = 0; //counter = 0
+				pt_set_page_permissions(faulted_env->env_page_directory, start_search->virtual_address, 0, PERM_USED);// used bit = 0
+			}
+
+			else
+			{
+
+				//Modified algorithm
+				if((int)page_WS_max_sweeps < 0)//N < 0
+				{
+					//MODIFIED
+					if((Perms & PERM_MODIFIED) != 0)
+					{
+						//Did not reach to N+1
+						if(start_search->sweeps_counter < (-1 * (int)page_WS_max_sweeps) + 1)
 						{
-							int Perms = pt_get_page_permissions(faulted_env->env_page_directory, start_search->virtual_address);
-
-							if(((Perms & PERM_USED) != 0))
-							{
-								//cprintf("PERM_USED\n");
-								start_search->sweeps_counter = 0; //counter = 0
-								pt_set_page_permissions(faulted_env->env_page_directory, start_search->virtual_address, 0, PERM_USED);// used bit = 0
-							}
-
-							else
-							{
-
-								//Modified algorithm
-								if((int)page_WS_max_sweeps < 0)//N < 0
-								{
-									//MODIFIED
-									if((Perms & PERM_MODIFIED) != 0)
-									{
-										//Did not reach to N+1
-										if(start_search->sweeps_counter < (-1 * (int)page_WS_max_sweeps) + 1)
-										{
-											start_search->sweeps_counter++;
-										}
-										//reach to N+1
-										else
-										{
-											uint32 *page_table = NULL;
-											get_page_table(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
-											struct FrameInfo *frame = get_frame_info(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
-											//update in Hard_Disk
-											pf_update_env_page(faulted_env, start_search->virtual_address, frame);
-
-											//unmap from memory
-											map_frame(faulted_env->env_page_directory , frame , fault_va , PERM_PRESENT|PERM_USER|PERM_WRITEABLE);
-											unmap_frame(faulted_env->env_page_directory ,start_search->virtual_address);
-											//remove from working set List
-											//env_page_ws_invalidate(faulted_env, start_search->virtual_address);
-											break;
-										}
-									}
-									//Clear (NOT MODIFIED)
-									else
-									{
-										//Did not reach to N
-										if(start_search->sweeps_counter < (-1*(int)page_WS_max_sweeps))
-										{
-											start_search->sweeps_counter++;
-										}
-										//reach to N
-										else
-										{
-											uint32 *page_table = NULL;
-											get_page_table(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
-											struct FrameInfo *frame = get_frame_info(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
-											map_frame(faulted_env->env_page_directory , frame , fault_va , PERM_PRESENT|PERM_USER|PERM_WRITEABLE);
-											//unmap from memory
-											unmap_frame(faulted_env->env_page_directory ,start_search->virtual_address);
-											//remove from working set List
-											//env_page_ws_invalidate(faulted_env, start_search->virtual_address);
-											break;
-										}
-
-									}
-								}//End of Modified algorithm
-
-								//Normal algorithm
-								else
-								{
-									if(start_search->sweeps_counter < (int)page_WS_max_sweeps)
-									{
-										start_search->sweeps_counter++;
-									}
-									//reach to N
-									else
-									{
-										//unmap from memory
-										uint32 *page_table= NULL;
-										get_page_table(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
-										struct FrameInfo *frame = get_frame_info(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
-										map_frame(faulted_env->env_page_directory , frame , fault_va , PERM_PRESENT|PERM_USER|PERM_WRITEABLE);
-
-										if((Perms & PERM_MODIFIED) != 0)
-										{
-											pf_update_env_page(faulted_env, start_search->virtual_address, frame);
-										}
-
-										unmap_frame(faulted_env->env_page_directory ,start_search->virtual_address);
-										//remove from working set List
-										//env_page_ws_invalidate(faulted_env, start_search->virtual_address);
-										break;
-									}
-								}
-
-
-							}
-							//if we reach to the end of the WS_list start (point to the begin of the WS_list)
-							if(start_search == LIST_LAST(&(faulted_env->page_WS_list)))
-							{
-								start_search = LIST_FIRST(&(faulted_env->page_WS_list));
-							}
-							//if we don't reach to the end of the WS_list (point to the next element)
-							else
-							{
-								start_search = LIST_NEXT(start_search);
-							}
+							start_search->sweeps_counter++;
 						}
-
-
-						int ret_Foutlt = pf_read_env_page(faulted_env, (void *)fault_va);
-					    if (ret_Foutlt == E_PAGE_NOT_EXIST_IN_PF){
-					    	if (!((fault_va < USER_HEAP_MAX && fault_va >= USER_HEAP_START)||(fault_va >= USTACKBOTTOM && fault_va < USTACKTOP ) )){
-							   env_exit();
-							}
-					    }
-
-						start_search->virtual_address = fault_va;
-						start_search->sweeps_counter = 0;
-						//if we reach to the end of the WS_list start (point to the begin of the WS_list)
-						if(start_search == LIST_LAST(&(faulted_env->page_WS_list)))
-						{
-							faulted_env->page_last_WS_element = LIST_FIRST(&(faulted_env->page_WS_list));
-						}
-						//if we don't reach to the end of the WS_list (point to the next element)
+						//reach to N+1
 						else
 						{
-							faulted_env->page_last_WS_element = LIST_NEXT(start_search);
+							uint32 *page_table = NULL;
+							get_page_table(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
+							struct FrameInfo *frame = get_frame_info(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
+							//update in Hard_Disk
+							pf_update_env_page(faulted_env, start_search->virtual_address, frame);
+
+							//unmap from memory
+							map_frame(faulted_env->env_page_directory , frame , fault_va , PERM_PRESENT|PERM_USER|PERM_WRITEABLE);
+							unmap_frame(faulted_env->env_page_directory ,start_search->virtual_address);
+							//remove from working set List
+							//env_page_ws_invalidate(faulted_env, start_search->virtual_address);
+							break;
 						}
+					}
+					//Clear (NOT MODIFIED)
+					else
+					{
+						//Did not reach to N
+						if(start_search->sweeps_counter < (-1*(int)page_WS_max_sweeps))
+						{
+							start_search->sweeps_counter++;
+						}
+						//reach to N
+						else
+						{
+							uint32 *page_table = NULL;
+							get_page_table(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
+							struct FrameInfo *frame = get_frame_info(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
+							map_frame(faulted_env->env_page_directory , frame , fault_va , PERM_PRESENT|PERM_USER|PERM_WRITEABLE);
+							//unmap from memory
+							unmap_frame(faulted_env->env_page_directory ,start_search->virtual_address);
+							//remove from working set List
+							//env_page_ws_invalidate(faulted_env, start_search->virtual_address);
+							break;
+						}
+
+					}
+				}//End of Modified algorithm
+
+				//Normal algorithm
+				else
+				{
+					if(start_search->sweeps_counter < (int)page_WS_max_sweeps)
+					{
+						start_search->sweeps_counter++;
+					}
+					//reach to N
+					else
+					{
+						//unmap from memory
+						uint32 *page_table= NULL;
+						get_page_table(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
+						struct FrameInfo *frame = get_frame_info(faulted_env->env_page_directory , start_search->virtual_address , &page_table);
+						map_frame(faulted_env->env_page_directory , frame , fault_va , PERM_PRESENT|PERM_USER|PERM_WRITEABLE);
+
+						if((Perms & PERM_MODIFIED) != 0)
+						{
+							pf_update_env_page(faulted_env, start_search->virtual_address, frame);
+						}
+
+						unmap_frame(faulted_env->env_page_directory ,start_search->virtual_address);
+						//remove from working set List
+						//env_page_ws_invalidate(faulted_env, start_search->virtual_address);
+						break;
+					}
+				}
+
+
+			}
+			//if we reach to the end of the WS_list start (point to the begin of the WS_list)
+			if(start_search == LIST_LAST(&(faulted_env->page_WS_list)))
+			{
+				start_search = LIST_FIRST(&(faulted_env->page_WS_list));
+			}
+			//if we don't reach to the end of the WS_list (point to the next element)
+			else
+			{
+				start_search = LIST_NEXT(start_search);
+			}
+		}
+
+
+		int ret_Foutlt = pf_read_env_page(faulted_env, (void *)fault_va);
+		if (ret_Foutlt == E_PAGE_NOT_EXIST_IN_PF){
+			if (!((fault_va < USER_HEAP_MAX && fault_va >= USER_HEAP_START)||(fault_va >= USTACKBOTTOM && fault_va < USTACKTOP ) )){
+			   env_exit();
+			}
+		}
+
+		start_search->virtual_address = fault_va;
+		start_search->sweeps_counter = 0;
+		//if we reach to the end of the WS_list start (point to the begin of the WS_list)
+		if(start_search == LIST_LAST(&(faulted_env->page_WS_list)))
+		{
+			faulted_env->page_last_WS_element = LIST_FIRST(&(faulted_env->page_WS_list));
+		}
+		//if we don't reach to the end of the WS_list (point to the next element)
+		else
+		{
+			faulted_env->page_last_WS_element = LIST_NEXT(start_search);
+		}
 
 
 	}

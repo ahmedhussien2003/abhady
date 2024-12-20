@@ -357,6 +357,14 @@ void sys_allocate_chunk(uint32 virtual_address, uint32 size, uint32 perms)
 	return;
 }
 
+
+void sys_env_set_priority(int32 envID, int priority)
+{
+
+	env_set_priority(envID,priority);
+	return;
+
+}
 //2014
 
 void sys_move_user_mem(uint32 src_virtual_address, uint32 dst_virtual_address, uint32 size)
@@ -775,7 +783,7 @@ uint32 syscall(uint32 syscallno, uint32 a1, uint32 a2, uint32 a3, uint32 a4, uin
 		break;
 
 	case SYS_init_queue:
-	
+
 		sys_init_queue((struct Env_Queue*)a1);
 		return 0;
 		break;
