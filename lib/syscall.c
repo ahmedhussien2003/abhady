@@ -328,3 +328,11 @@ void sys_init_queue(struct Env_Queue* queue)
 	return;
 
 }
+
+void sys_env_set_priority(int32 envID, int priority)
+{
+
+	syscall(SYS_env_set_priority,(uint32) envID,(int) priority,0,0,0);
+	return;
+
+}

@@ -20,6 +20,7 @@ int get_load_average() ;
 void env_set_priority(int envID, int priority);
 void sched_set_starv_thresh(uint32 starvThresh);
 
+uint32 starvation_threshold;
 
 void sched_insert_ready0(struct Env* env);
 void sched_insert_ready(struct Env* env);

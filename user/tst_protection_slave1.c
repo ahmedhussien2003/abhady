@@ -34,6 +34,10 @@ _main(void)
 			strcconcat(initname, index, name);
 			vars[s] = smalloc(name, PAGE_SIZE, 1);
 			*vars[s] = s;
+
+			if(s%100==0){
+				cprintf("s: %d	vars[s] %x \n",s,vars[s]);
+			}
 		}
 		for (int s = 0; s < NUM_OF_OBJS; ++s)
 		{

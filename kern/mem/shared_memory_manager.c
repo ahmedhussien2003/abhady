@@ -171,7 +171,7 @@ int createSharedObject(int32 ownerID, char* shareName, uint32 size, uint8 isWrit
 //	cprintf("0\n");
 	 if (get_share(ownerID,shareName) != NULL) {
 //		 cprintf("1\n");
-		 	 return E_SHARED_MEM_EXISTS;
+		 return E_SHARED_MEM_EXISTS;
 		 }
 //	 cprintf("2\n");
 	 struct Share* new_shared_object = create_share(ownerID, shareName, size, isWritable);
@@ -225,7 +225,6 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 	//panic("getSharedObject is not implemented yet");
 	//Your Code is Here...
 	ownerID &= (0x7FFFFFFF);
-	acquire_spinlock(&(AllShares.shareslock));
 	struct Env* myenv = get_cpu_proc(); //The calling environment
 //    if (virtual_address == NULL || (uint32)virtual_address % PAGE_SIZE != 0)
 //        {
@@ -238,7 +237,6 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 
 	if (shared_ob == NULL)
 	{
-		release_spinlock(&(AllShares.shareslock));
 		return E_SHARED_MEM_NOT_EXISTS;
 	}
 
@@ -248,10 +246,11 @@ int getSharedObject(int32 ownerID, char* shareName, void* virtual_address)
 
 	if (shared_ob->framesStorage == NULL || numFrames == 0)
 	   {
-		release_spinlock(&(AllShares.shareslock));
 		return E_SHARED_MEM_NOT_EXISTS;
 	   }
 //	cprintf("----------------(2)----------------\n");
+
+	acquire_spinlock(&(AllShares.shareslock));
 
 	for (uint32 i = 0; i < numFrames; i++) {
 //		cprintf("----------------(3)----------------\n");
